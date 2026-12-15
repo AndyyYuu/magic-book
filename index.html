@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>小世界的创世神</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -374,6 +375,8 @@ body.single .edge{display:none!important}
   .pic *,.pic::after,.cover *,.portal,.portal *{animation:none!important}
   .leaf,.book{transition-duration:.2s!important}
 }
+.lang{position:fixed;top:12px;right:14px;z-index:3;height:32px;min-width:32px;padding:0 11px;text-decoration:none;font-size:13px;letter-spacing:.04em}
+@media (max-width:480px){.bar{max-width:100%}.bar .btn{padding:0 9px;flex:none}.meta{overflow:hidden}#chap,#where{max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
 
 <canvas id="dust" aria-hidden="true"></canvas>
@@ -387,6 +390,7 @@ body.single .edge{display:none!important}
   <button class="btn" id="tocBtn">目录</button>
   <button class="btn" id="edBtn" title="换一条线来读">时间线篇</button>
   <button class="btn" id="next" aria-label="下一页"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <a class="btn lang" href="en.html" lang="en" title="English edition" onclick="this.href='en.html'+location.hash">EN</a>
 </nav>
 
 <script>
