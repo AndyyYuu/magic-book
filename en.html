@@ -1,0 +1,938 @@
+<meta charset="utf-8">
+<title>Creator of Little Worlds · Andy Yu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Caveat:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&text=%E5%A5%BD&display=swap">
+<style>
+/* Layout: a single enchanted book lying open on a dark desk; Dunhuang-malachite leather cover, parchment pages, gilt-framed moving plates. Deliberately single-theme. */
+:root{
+  color-scheme: dark;
+  --room:#120e0a; --room2:#2b1e14; --glow:rgba(222,170,90,.15);
+  --leather:#1f3d35; --leather-hi:#2f5a4c; --leather-lo:#0d1e19;
+  --gold:#c9a24e; --gold-l:#efd894; --gold-d:#87672a;
+  --paper:#f3e8cf; --paper2:#e5d2aa; --paper3:#cdb282; --plate:#ece0c2; --keyw:#f7efdc;
+  --ink:#38281a; --ink2:#6a5236; --ink3:#9a8262;
+  --cin:#a3371f; --cin2:#c8704f; --mal:#3e6b5d; --mal-l:#7fa596;
+  --night:#1c2434; --night2:#2d3b52; --night3:#0f141e; --dk:#4b5672; --sky:#e0e0c9;
+  --ui:#eadcbf; --ui-dim:#a7957a;
+  --f-body:"EB Garamond",Garamond,Georgia,"Ma Shan Zheng",serif;
+  --f-cal:"IM Fell English","Iowan Old Style",Georgia,"Ma Shan Zheng",serif;
+  --f-hand:"Caveat","Segoe Print","Bradley Hand",cursive;
+  --f-fell:"IM Fell English","Iowan Old Style",Georgia,serif;
+  --f-fellsc:"IM Fell English SC","Iowan Old Style",Georgia,serif;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html,body{height:100%}
+body{
+  margin:0; padding-inline:16px; padding-block:10px; box-sizing:border-box;
+  background:radial-gradient(ellipse 60% 55% at 50% 42%, var(--glow), transparent 70%), radial-gradient(ellipse at 50% 120%, var(--room2), var(--room) 62%);
+  background-color:var(--room); color:var(--ui); font-family:var(--f-body);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  min-height:100%; overflow-x:hidden;
+}
+#dust{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.stage{position:relative;z-index:1;display:flex;justify-content:center}
+.clip{position:relative;width:calc(var(--pw,400px)*2);height:var(--ph,560px);flex:none}
+body.single .clip{width:var(--pw);overflow:hidden;box-shadow:0 22px 46px rgba(0,0,0,.6)}
+.book{position:absolute;top:0;left:0;width:calc(var(--pw)*2);height:var(--ph);perspective:2600px;
+  transition:transform .95s cubic-bezier(.62,.04,.32,1);cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.single .book{left:calc(var(--pw)*-1)}
+.book.instant,.book.instant .leaf{transition:none!important}
+.edge{position:absolute;top:0;width:var(--pw);height:var(--ph);background:var(--paper2);display:none;border-radius:2px}
+.edgeR{left:var(--pw);box-shadow:1px 1px 0 var(--paper3),2px 2px 0 var(--paper2),3px 3px 0 var(--paper3),4px 4px 0 var(--paper2),5px 5px 0 var(--ink3),0 26px 50px rgba(0,0,0,.6)}
+.edgeL{left:0;box-shadow:-1px 1px 0 var(--paper3),-2px 2px 0 var(--paper2),-3px 3px 0 var(--paper3),-4px 4px 0 var(--paper2),-5px 5px 0 var(--ink3),0 26px 50px rgba(0,0,0,.6)}
+.book.showR .edgeR,.book.showL .edgeL{display:block}
+body.single .edge{display:none!important}
+.leaf{position:absolute;top:0;left:var(--pw);width:var(--pw);height:var(--ph);transform-origin:left center;transform-style:preserve-3d;
+  transition:transform .95s cubic-bezier(.62,.04,.32,1)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.face.back{transform:rotateY(180deg)}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(30,18,6,.05),rgba(30,18,6,.32))}
+.leaf.turning .face::after{animation:shade .95s ease-in-out var(--d,0ms)}
+@keyframes shade{50%{opacity:1}}
+
+/* ---------- page ---------- */
+.page{position:absolute;inset:0;box-sizing:border-box;padding:var(--pt) var(--px) var(--pb);
+  background:var(--noise),radial-gradient(ellipse at 50% 42%,var(--paper) 52%,var(--paper2) 100%);
+  color:var(--ink);font-family:var(--f-body);font-size:var(--fs);line-height:1.85}
+.page::before{content:"";position:absolute;inset:0;pointer-events:none}
+.page.front::before{background:linear-gradient(90deg,rgba(70,40,12,.30),rgba(70,40,12,.07) 5%,transparent 13%)}
+.page.back::before{background:linear-gradient(270deg,rgba(70,40,12,.30),rgba(70,40,12,.07) 5%,transparent 13%)}
+.flow{position:relative;height:var(--flowH);overflow:hidden;display:flow-root}
+.flow p{margin:0;text-indent:2em;text-align:justify}
+.flow p.cont{text-indent:0}
+.flow p.first{text-indent:0}
+.flow p.split{text-align-last:justify}
+.dc{float:left;font-family:var(--f-cal);font-size:3.05em;line-height:.98;color:var(--cin);margin:.06em .12em 0 0}
+.rh{position:absolute;left:var(--px);right:var(--px);top:calc(var(--pt)*.34);text-align:center;font-size:.68em;letter-spacing:.3em;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folio{position:absolute;left:0;right:0;bottom:calc(var(--pb)*.3);display:flex;justify-content:center;align-items:center;gap:.6em;font-family:var(--f-fell);font-size:.86em;color:var(--ink2);font-variant-numeric:tabular-nums}
+.folio::before,.folio::after{content:"";width:1.6em;height:1px;background:var(--ink3)}
+.measure{position:absolute;left:-10000px;top:0;visibility:hidden}
+
+.opener{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:.85em}
+.opener .fig{margin-bottom:.55em}
+.ch-en{font-family:var(--f-fellsc);color:var(--cin);letter-spacing:.24em;font-size:.74em;line-height:1.4}
+.ch-title{font-family:var(--f-cal);font-size:2.05em;line-height:1.2;color:var(--ink);text-wrap:balance}
+.rule{display:flex;align-items:center;gap:.5em;width:46%;margin-top:.25em}
+.rule::before,.rule::after{content:"";flex:1;height:1px;background:var(--ink3)}
+.rule i{width:.42em;height:.42em;background:var(--cin);transform:rotate(45deg)}
+
+.fig{margin:0;width:100%}
+.frame{position:relative;padding:calc(var(--fs)*.34);border-radius:2px;
+  background:linear-gradient(135deg,var(--gold-d),var(--gold-l) 22%,var(--gold) 45%,var(--gold-l) 70%,var(--gold-d));
+  box-shadow:0 2px 7px rgba(50,30,8,.38),inset 0 0 0 1px rgba(255,244,210,.4)}
+.pic{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--plate);box-shadow:inset 0 0 0 1px var(--gold-d)}
+.pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(70,40,10,.36));animation:flicker 6s ease-in-out infinite}
+.fig figcaption{font-size:.72em;color:var(--ink2);text-align:center;margin-top:.5em;letter-spacing:.08em;line-height:1.5}
+.fig figcaption b{font-family:var(--f-fellsc);font-weight:400;color:var(--cin);letter-spacing:.12em;margin-right:.4em}
+@keyframes flicker{0%,100%{opacity:1}50%{opacity:.78}}
+
+.plate{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.1em;text-align:center}
+.pl-no{font-family:var(--f-fellsc);letter-spacing:.32em;color:var(--ink3);font-size:.74em}
+.pl-q{font-size:.95em;color:var(--ink2);max-width:20em;line-height:1.9;text-wrap:balance}
+.pl-q::before{content:"“";color:var(--cin)} .pl-q::after{content:"”";color:var(--cin)}
+
+.titlepage,.endpage{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.7em}
+.tp-en{font-family:var(--f-fellsc);letter-spacing:.3em;font-size:.72em;color:var(--ink3)}
+.tp-name{font-family:var(--f-fell);font-style:italic;font-size:1.5em;color:var(--ink2);margin-top:-.2em}
+.tp-title{font-family:var(--f-cal);font-size:2.9em;line-height:1.15;color:var(--ink);margin:.25em 0;text-wrap:balance}
+.tp-role{font-family:var(--f-fell);font-size:.9em;color:var(--ink2);letter-spacing:.04em}
+.tp-ep{margin:1.2em 0 .6em;font-size:.86em;color:var(--ink2);max-width:17em;line-height:1.9;text-wrap:balance}
+.tp-foot{font-size:.72em;letter-spacing:.4em;color:var(--ink3)}
+.seal{width:2.7em;height:2.7em;display:grid;place-items:center;background:var(--cin);color:var(--paper);font-family:var(--f-fellsc);font-size:1em;border-radius:3px;transform:rotate(-5deg);box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 3.5px var(--cin);opacity:.9}
+.end-big{font-family:var(--f-cal);font-size:3.4em;line-height:1.15;color:var(--ink);letter-spacing:.1em}
+.end-en{font-family:var(--f-fell);font-style:italic;color:var(--ink2);font-size:1.05em}
+
+.toc h2{font-family:var(--f-cal);font-weight:400;text-align:center;font-size:1.9em;margin:.15em 0 .55em;letter-spacing:.5em;color:var(--ink);text-indent:.5em}
+.toc-item{display:flex;align-items:baseline;gap:.5em;width:100%;background:none;border:0;padding:.18em .1em;font:inherit;font-size:.94em;color:var(--ink);cursor:pointer;text-align:left;border-radius:2px}
+.toc-item:hover .t-name,.toc-item:focus-visible .t-name{color:var(--cin)}
+.toc-item:focus-visible{outline:1.5px solid var(--gold-d);outline-offset:2px}
+.t-num{color:var(--cin);font-size:.8em;min-width:3.7em;letter-spacing:.06em}
+.t-name{white-space:nowrap}
+.t-dots{flex:1;border-bottom:1px dotted var(--ink3);transform:translateY(-.32em);min-width:1em}
+.t-pg{font-family:var(--f-fell);font-variant-numeric:tabular-nums;color:var(--ink2)}
+
+.finale{height:100%;display:flex;flex-direction:column;gap:.55em}
+.finale .opener{margin-bottom:0}
+.fin-sub{font-family:var(--f-hand);color:var(--ink2);font-size:1.05em;margin-top:.1em}
+.fin-list{flex:1;min-height:0;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:.6em}
+.fin-item{display:grid;grid-template-columns:46% minmax(0,1fr);gap:.8em;align-items:center;min-height:0}
+.fin-item .frame{padding:calc(var(--fs)*.26)}
+.fin-name{font-family:var(--f-fell);font-style:italic;font-size:1.15em;color:var(--cin);line-height:1.3}
+.hand{font-family:var(--f-hand);color:var(--ink);font-size:1.12em;line-height:1.45}
+.fin-last{text-align:center;padding-top:.2em;border-top:1px dashed var(--ink3)}
+
+/* ---------- covers & endpapers ---------- */
+.cover{position:absolute;inset:0;color:var(--gold);overflow:hidden;border-radius:2px 7px 7px 2px;
+  background:var(--noise),radial-gradient(ellipse at 30% 18%,var(--leather-hi),transparent 60%),radial-gradient(ellipse at 78% 96%,var(--leather-lo),transparent 58%),var(--leather);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),inset 0 0 40px rgba(0,0,0,.35)}
+.cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7%;background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(0,0,0,.12) 70%,rgba(255,255,255,.06))}
+.cover.backc::before{left:auto;right:0;transform:scaleX(-1)}
+.cv-frame{position:absolute;inset:7% 8% 7% 11%;border:1.5px solid var(--gold);outline:1px solid rgba(201,162,78,.5);outline-offset:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center}
+.backc .cv-frame{inset:7% 11% 7% 8%}
+.cv-frame i{position:absolute;width:12px;height:12px;border:1.5px solid var(--gold);transform:rotate(45deg);background:var(--leather)}
+.cv-frame i:nth-child(1){top:-7px;left:-7px}.cv-frame i:nth-child(2){top:-7px;right:-7px}.cv-frame i:nth-child(3){bottom:-7px;left:-7px}.cv-frame i:nth-child(4){bottom:-7px;right:-7px}
+.cv-top{font-family:var(--f-fellsc);letter-spacing:.42em;font-size:calc(var(--pw)*.036);text-indent:.42em}
+.cv-emblem{width:calc(var(--pw)*.3);aspect-ratio:1}
+.cv-emblem svg{width:100%;height:100%;display:block;overflow:visible}
+.cv-title{font-family:var(--f-cal);font-size:calc(var(--pw)*.118);line-height:1.18;
+  background:linear-gradient(100deg,var(--gold-d) 0%,var(--gold-l) 34%,var(--gold) 48%,#fff4c8 55%,var(--gold) 62%,var(--gold-d) 100%);background-size:260% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s ease-in-out infinite;filter:drop-shadow(0 1px 0 rgba(0,0,0,.55))}
+.cv-sub{font-size:calc(var(--pw)*.031);letter-spacing:.5em;text-indent:.5em;color:var(--gold)}
+.cv-bot{font-family:var(--f-fellsc);letter-spacing:.4em;font-size:calc(var(--pw)*.028);color:var(--gold-d);text-indent:.4em}
+@keyframes sheen{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.endp{position:absolute;inset:0;
+  background:var(--noise),
+   repeating-radial-gradient(circle at 18% 28%,transparent 0 9px,rgba(201,162,78,.35) 9px 10.5px,transparent 10.5px 22px),
+   repeating-radial-gradient(circle at 82% 74%,var(--leather) 0 10px,var(--mal) 10px 15px,var(--leather-lo) 15px 18px,var(--mal-l) 18px 19px,var(--leather) 19px 30px)}
+.bookplate{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64%;box-sizing:border-box;padding:1.6em 1em 1.4em;text-align:center;
+  background:var(--noise),var(--paper);color:var(--ink);border:1px solid var(--ink3);outline:3px double var(--gold-d);outline-offset:4px;font-size:var(--fs);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.bp-ex{font-family:var(--f-fellsc);letter-spacing:.35em;color:var(--cin);font-size:.8em}
+.bp-name{font-family:var(--f-fell);font-style:italic;font-size:1.6em;margin:.15em 0 .5em}
+.bp-hint{font-size:.74em;color:var(--ink2);line-height:1.8}
+.verso{position:absolute;inset:0;background:var(--noise),var(--paper2)}
+
+/* ---------- controls ---------- */
+.bar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{height:38px;min-width:38px;padding:0 12px;border-radius:19px;border:1px solid rgba(201,162,78,.5);background:rgba(201,162,78,.08);color:var(--ui);font:inherit;font-size:14px;cursor:pointer;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.btn:hover{background:rgba(201,162,78,.2);border-color:var(--gold)}
+.btn:focus-visible{outline:2px solid var(--gold-l);outline-offset:2px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.meta{min-width:11em;text-align:center;line-height:1.35}
+@media (max-width:480px){.bar{gap:8px;flex-wrap:nowrap}.meta{min-width:0;flex:1 1 auto}}
+#where{font-size:13px;color:var(--ui);font-variant-numeric:tabular-nums}
+#chap{font-size:12px;color:var(--ui-dim);letter-spacing:.06em}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-cal);font-size:22px;color:var(--gold);letter-spacing:.3em}
+
+/* ---------- moving pictures (SVG) ---------- */
+.pic svg text{font-family:var(--f-body)}
+.ln{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ln1{stroke:var(--ink);stroke-width:1.3}
+.w3{stroke-width:3}
+.lt{fill:none;stroke:var(--ink);stroke-width:1;stroke-linecap:round}
+.dash{stroke-dasharray:3 5}
+.fi{fill:var(--ink)} .fc{fill:var(--cin)} .fc2{fill:var(--cin2)} .fm{fill:var(--mal)} .fg{fill:var(--gold)} .pa{fill:var(--paper)} .pa2{fill:var(--paper2)}
+.tx{fill:var(--ink);font-size:11px}
+.sm{font-size:9.5px} .cin{fill:var(--cin)}
+.tf{font-family:var(--f-fell)!important;font-style:italic;fill:var(--ink);font-size:12px}
+.btx{fill:var(--paper);font-size:11px}
+.b{font-weight:600;font-size:13px}
+.note ellipse{fill:var(--cin)} .note path{fill:none;stroke:var(--cin);stroke-width:1.6}
+.note{animation:rise 4.2s ease-out infinite both}
+@keyframes rise{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translateY(-44px)}}
+.wk{fill:var(--keyw);stroke:var(--ink);stroke-width:1;animation:press 4.2s infinite both}
+.wk.idle{animation:none}
+.bk{fill:var(--ink)}
+@keyframes press{0%,9%,100%{transform:translateY(0);fill:var(--keyw)}3%{transform:translateY(3px);fill:var(--gold-l)}}
+.fb1{fill:var(--gold-d)} .fb2{fill:var(--mal)} .fb3{fill:var(--cin)}
+.fb1,.fb2,.fb3{stroke:var(--ink);stroke-width:1}
+.snap{animation:snap 6s ease-out infinite both}
+@keyframes snap{0%{transform:translateX(-150px);opacity:0}10%{opacity:1}18%,86%{transform:translateX(0);opacity:1}96%,100%{transform:translateX(0);opacity:0}}
+.drop{animation:drop 6s ease-in infinite both}
+@keyframes drop{0%{transform:translateY(-110px);opacity:0}6%{opacity:1}13%,86%{transform:translateY(0);opacity:1}96%,100%{opacity:0;transform:translateY(0)}}
+.go{animation:go 6s ease-in-out infinite both}
+@keyframes go{0%,46%{transform:translateX(0)}74%,86%{transform:translateX(118px);opacity:1}96%,100%{transform:translateX(118px);opacity:0}}
+.dev{fill:var(--paper2);stroke:var(--ink);stroke-width:2.5}
+.fn{fill:var(--night)}
+.sigs{fill:none;stroke:var(--gold-l);stroke-width:1.5;stroke-linejoin:round}
+.thr{stroke:var(--cin);stroke-width:1.2;stroke-dasharray:4 4}
+.sig{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-dasharray:100;animation:drawSig 4s linear infinite}
+@keyframes drawSig{0%{stroke-dashoffset:100}70%,100%{stroke-dashoffset:0}}
+.alert{animation:alertA 4s infinite}
+@keyframes alertA{0%,27%{opacity:0}31%,88%{opacity:1}100%{opacity:0}}
+.led{fill:var(--cin);animation:ledA 4s infinite}
+@keyframes ledA{0%,27%{opacity:.2}31%,88%{opacity:1}100%{opacity:.2}}
+.palm{fill:var(--paper);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.hao{font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif!important;font-size:46px;fill:var(--cin);stroke:var(--cin);stroke-width:1.2;stroke-dasharray:240;animation:write 7s ease-in-out infinite}
+@keyframes write{0%{stroke-dashoffset:240;fill-opacity:0}48%{stroke-dashoffset:0;fill-opacity:0}62%,90%{stroke-dashoffset:0;fill-opacity:1}100%{stroke-dashoffset:0;fill-opacity:0}}
+.spk,.star{animation:tw 3s ease-in-out infinite both}
+.spk{fill:var(--gold)}
+@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
+.rb{fill:var(--paper2);stroke:var(--ink);stroke-width:2}
+.eye{fill:var(--ink);transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.ant{fill:var(--gold);animation:tw 1.6s infinite}
+.wave{transform-box:view-box;transform-origin:186px 108px;animation:wave 2.4s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-24deg)}}
+.link{fill:none;stroke:var(--gold-d);stroke-width:1.6;stroke-dasharray:3 4;animation:dashflow 1s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-14}}
+.hrt{fill:var(--cin);transform-box:fill-box;transform-origin:center;animation:hrt 3.6s ease-out infinite both}
+@keyframes hrt{0%{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(1)}}
+.nd{fill:var(--paper);stroke:var(--ink);stroke-width:1.6;animation:ndp 6s infinite both}
+@keyframes ndp{0%,14%,100%{fill:var(--paper)}4%{fill:var(--gold-l)}}
+.orbit{transform-box:view-box;transform-origin:160px 100px;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chalk{fill:var(--paper);font-family:var(--f-hand)!important;font-size:14px}
+.sh{fill:var(--ink2);opacity:.55}
+.tg{fill:var(--cin)}
+.tag{transform-box:fill-box;transform-origin:50% 100%;animation:tagpop 4.5s infinite both}
+@keyframes tagpop{0%{transform:scale(0);opacity:0}7%{transform:scale(1.12);opacity:1}11%,42%{transform:scale(1);opacity:1}50%,100%{transform:scale(1);opacity:0}}
+.rd{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:rdA 6s infinite both}
+@keyframes rdA{0%{stroke-dashoffset:1}10%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
+.grill{fill:none;stroke:var(--ink);stroke-width:1.6}
+.spkr{transform-box:view-box;transform-origin:128px 116px;animation:thump .6s ease-in-out infinite}
+@keyframes thump{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.needle{stroke:var(--cin);stroke-width:2;animation:needle 4s ease-in-out infinite}
+@keyframes needle{0%,100%{transform:translateX(0)}50%{transform:translateX(32px)}}
+.arc{fill:none;stroke:var(--ink2);stroke-width:2;stroke-linecap:round;animation:arcA 1.2s ease-in-out infinite both}
+@keyframes arcA{0%,100%{opacity:.1}30%{opacity:.9}}
+.rind{fill:none;stroke:var(--mal);stroke-width:5}
+.bob{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.tg2{fill:var(--paper);stroke:var(--cin);stroke-width:1.3}
+.feed{animation:feed 3s ease-in infinite both}
+@keyframes feed{0%{transform:translateX(0);opacity:0}12%{opacity:1}70%{transform:translateX(64px);opacity:1}100%{transform:translateX(88px);opacity:0}}
+.aiT{fill:var(--paper);font-family:var(--f-fell)!important;font-size:24px}
+.gear{fill:none;stroke:var(--paper);stroke-width:5;stroke-dasharray:3 2.6;transform-box:fill-box;transform-origin:center;animation:spin 4s linear infinite}
+.nt ellipse{fill:var(--ink)} .nt path{fill:none;stroke:var(--ink);stroke-width:1.4}
+.nt{animation:ntA 3.6s infinite both}
+@keyframes ntA{0%,4%{opacity:0;transform:translateY(6px)}12%,82%{opacity:1;transform:none}100%{opacity:0}}
+.wall{fill:var(--paper2)} .sky{fill:var(--sky)} .sun{fill:var(--gold-l)} .hill{fill:var(--mal);opacity:.32}
+.road{fill:var(--ink2);opacity:.45}
+.roadline{stroke:var(--paper);stroke-width:1.5;stroke-dasharray:10 10}
+.trunk{fill:none;stroke:var(--ink2);stroke-width:3;stroke-linecap:round}
+.frond{fill:none;stroke:var(--mal);stroke-width:2.4;stroke-linecap:round}
+.scroll{animation:scrollX 2.6s linear infinite}
+@keyframes scrollX{to{transform:translateX(-80px)}}
+.win{fill:none;stroke:var(--ink);stroke-width:4}
+.glass{fill:none;stroke:var(--paper2);stroke-width:1.6}
+.bub{fill:var(--paper);stroke:var(--ink);stroke-width:1.3}
+.handT{font-family:var(--f-hand)!important;fill:var(--ink);font-size:14px}
+.think{animation:think 4.4s ease-in-out infinite both}
+@keyframes think{0%,8%{opacity:0;transform:translateY(4px)}22%,78%{opacity:1;transform:none}92%,100%{opacity:0}}
+.night{fill:var(--night)} .milky{fill:var(--paper);opacity:.07}
+.star{fill:var(--paper)}
+.mtn{fill:var(--night3)} .mtn2{fill:#0a0e15}
+.roadn{fill:none;stroke:var(--paper2);stroke-width:2.4;stroke-dasharray:6 5;opacity:.45}
+.glow{fill:var(--gold-l);opacity:.25} .hl{fill:var(--gold-l)}
+.shoot{stroke:var(--paper);stroke-width:1.4;stroke-linecap:round;animation:shoot 6s ease-out infinite both}
+@keyframes shoot{0%,78%{opacity:0;transform:translate(0,0)}82%{opacity:1}92%,100%{opacity:0;transform:translate(70px,32px)}}
+.donkey ellipse,.donkey .bd{fill:var(--dk)}
+.donkey .legs,.donkey .ears,.donkey .tail{fill:none;stroke:var(--dk);stroke-width:2;stroke-linecap:round}
+.tail{transform-box:fill-box;transform-origin:100% 0;animation:swish 1.6s ease-in-out infinite}
+@keyframes swish{0%,100%{transform:rotate(0)}50%{transform:rotate(18deg)}}
+.redthread{fill:none;stroke:var(--cin);stroke-width:2.2;stroke-linecap:round}
+.riseW{fill:var(--cin);font-size:13px;animation:riseW 4.8s ease-out infinite both}
+@keyframes riseW{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}80%{opacity:.8}100%{opacity:0;transform:translateY(-56px)}}
+.mote{fill:var(--gold);animation:riseW 4.8s ease-out infinite both}
+.beam2{fill:var(--gold-l);opacity:.22}
+.core{fill:var(--gold-l);opacity:.5;transform-box:fill-box;transform-origin:center;animation:thump 2.4s ease-in-out infinite}
+.slowspin{transform-box:view-box;transform-origin:80px 60px;animation:spin 40s linear infinite}
+.pt{transform-box:fill-box;transform-origin:center;animation:breathe 2.6s ease-in-out infinite alternate both}
+.p0{fill:var(--gold-l)} .p1{fill:var(--cin2)} .p2{fill:var(--mal-l)}
+@keyframes breathe{from{transform:translate(0,0) scale(.6);opacity:.55}to{transform:translate(var(--dx),var(--dy)) scale(1.35);opacity:1}}
+.sand{fill:#d9bf8c} .cave{fill:#2a1d13}
+.ribbon{fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;animation:bob 3s ease-in-out infinite}
+.beam{transform-box:view-box;transform-origin:138px 18px;animation:sway 5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.beamP{fill:var(--gold-l);opacity:.42}
+.wheel{transform-box:view-box;transform-origin:80px 100px;animation:spin 6s linear infinite}
+.wheel circle,.wheel path{fill:none;stroke:var(--gold-l);stroke-width:2;stroke-linecap:round}
+.blk{fill:var(--paper2)}
+.route{fill:none;stroke:var(--cin);stroke-width:2;stroke-dasharray:4 4;animation:dashflow 1s linear infinite}
+.pin{transform-box:fill-box;transform-origin:50% 100%;animation:pinDrop 4s ease-out infinite both}
+.pin path{fill:var(--cin)} .pin circle{fill:var(--paper)}
+@keyframes pinDrop{0%{transform:translateY(-14px);opacity:0}8%{transform:translateY(0);opacity:1}86%{opacity:1}100%{opacity:0}}
+.flash{fill:var(--gold-l);transform-box:fill-box;transform-origin:center;animation:flash 4s ease-out infinite both;animation-delay:2.7s}
+@keyframes flash{0%,2%{opacity:0;transform:scale(.3)}8%{opacity:1;transform:scale(1.4)}20%,100%{opacity:0;transform:scale(1.8)}}
+.em-ring{fill:none;stroke:var(--gold);stroke-width:1.4}
+.em-dash{fill:none;stroke:var(--gold);stroke-width:1;stroke-dasharray:2 4;transform-box:view-box;transform-origin:50px 50px;animation:spin 30s linear infinite}
+.em-orb{transform-box:view-box;transform-origin:50px 50px;animation:spin 12s linear infinite}
+.em-orb circle{fill:var(--gold-l)}
+.em-star{fill:var(--gold-l);transform-box:fill-box;transform-origin:center;animation:thump 3s ease-in-out infinite}
+
+
+/* ---------- editions, sub-heads, portals ---------- */
+.sub{display:flex;align-items:center;gap:.7em;margin:.7em 0 .45em;font-size:.76em;letter-spacing:.3em;color:var(--cin);white-space:nowrap}
+.sub::before,.sub::after{content:"";flex:1;height:1px;background:var(--ink3);opacity:.55}
+.flow p.note-p{font-family:var(--f-hand);font-size:1.12em;color:var(--ink2);text-indent:0;text-align:left;line-height:1.6;margin:.2em 0 .5em}
+.ed-label{font-size:.66em;letter-spacing:.4em;color:var(--ink3);margin-top:.6em;text-indent:.4em}
+.ed-tabs{display:flex;gap:.45em;flex-wrap:wrap;justify-content:center}
+.ed-tab{font:inherit;font-size:.86em;padding:.32em .95em;border:1px solid var(--ink3);background:transparent;color:var(--ink2);border-radius:999px;cursor:pointer;letter-spacing:.1em;transition:background .2s,color .2s,border-color .2s}
+.ed-tab:hover{border-color:var(--cin);color:var(--cin)}
+.ed-tab.on{background:var(--cin);border-color:var(--cin);color:var(--paper)}
+.ed-tab:focus-visible{outline:1.5px solid var(--gold-d);outline-offset:2px}
+.ed-blurb{font-size:.8em;color:var(--ink2);max-width:19em;line-height:1.7}
+.portal{position:relative;display:flex;flex-direction:column;align-items:center;gap:.15em;margin:1em auto .2em;padding:1em 1em .9em;max-width:22em;text-align:center;text-decoration:none;color:var(--ink);
+  background:var(--noise),var(--plate);border:1px solid var(--gold-d);outline:3px double var(--gold);outline-offset:3px;box-shadow:0 3px 10px rgba(60,35,10,.22);animation:portalGlow 4s ease-in-out infinite;cursor:pointer}
+.portal:hover{background:var(--noise),var(--keyw)}
+.portal:focus-visible{outline-color:var(--cin)}
+.portal.soon{cursor:default;animation:none;opacity:.85;border-style:dashed;outline-style:dashed}
+.po-k{font-size:.66em;letter-spacing:.35em;color:var(--ink3)}
+.po-n{font-family:var(--f-cal);font-size:1.7em;line-height:1.25}
+.po-s{font-family:var(--f-fell);font-style:italic;color:var(--ink2);font-size:.92em}
+.po-d{font-size:.8em;color:var(--ink2);margin-top:.15em}
+.po-go{margin-top:.45em;font-size:.82em;color:var(--cin);letter-spacing:.2em}
+.po-go i{font-style:normal;display:inline-block;animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+@keyframes portalGlow{0%,100%{box-shadow:0 3px 10px rgba(60,35,10,.22),0 0 0 rgba(239,216,148,0)}50%{box-shadow:0 3px 10px rgba(60,35,10,.22),0 0 18px rgba(201,162,78,.55)}}
+.flow > .portal:first-child{margin-top:26%}
+.coda{display:flex;flex-direction:column;align-items:center;gap:.9em;margin-top:1.2em;text-align:center}
+.coda .rule{width:40%}
+.flow .coda p{font-family:var(--f-cal);font-size:1.3em;line-height:1.7;color:var(--ink);text-indent:0;text-align:center;margin:0}
+.flow > .coda:first-child{margin-top:30%}
+.end-link{font-family:var(--f-fell);font-style:italic;color:var(--cin);font-size:1em;text-decoration:none;border-bottom:1px solid var(--cin2)}
+.toc.dense h2{margin-bottom:.35em}
+.toc.dense .toc-item{font-size:.82em;padding:.05em .1em;line-height:1.55}
+.toc.dense .t-num{min-width:5.2em}
+#edBtn{min-width:5.2em}
+#chap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:16em}
+/* new plates */
+.gn{transform-box:fill-box;transform-origin:center;animation:gpop 7s ease-out infinite both}
+@keyframes gpop{0%{opacity:0;transform:scale(0)}5%{opacity:1;transform:scale(1.35)}9%,86%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+.glk{stroke:var(--ink3);stroke-width:1.1;animation:glk 7s infinite both}
+@keyframes glk{0%{opacity:0}7%,86%{opacity:.85}100%{opacity:0}}
+.wv{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.scroll2{animation:scroll2 3s linear infinite}
+@keyframes scroll2{to{transform:translateX(-60px)}}
+.nz{animation:nzA 4s ease-in infinite both}
+@keyframes nzA{0%{transform:translateX(0);opacity:0}10%{opacity:1}52%{transform:translateX(92px);opacity:1}58%{transform:translateX(84px);opacity:.8}72%,100%{transform:translateX(84px);opacity:0}}
+.nzx{animation:nzx 4s infinite both}
+@keyframes nzx{0%,52%{opacity:0}56%,80%{opacity:1}100%{opacity:0}}
+.pk{animation:pkA 3.2s linear infinite both}
+@keyframes pkA{0%{transform:translateX(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(30px);opacity:0}}
+.ibar{transform-box:fill-box;transform-origin:50% 100%;animation:barA 2.6s ease-in-out infinite alternate both}
+@keyframes barA{from{transform:scaleY(.55)}to{transform:scaleY(1.1)}}
+.sea{fill:var(--mal);opacity:.32}
+.swave{fill:none;stroke:var(--paper);stroke-width:1.5;opacity:.8}
+.xmk{transform-box:fill-box;transform-origin:center;animation:thump 1.8s ease-in-out infinite}
+.drift{animation:drift 14s linear infinite}
+@keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(70px)}}
+.xt{fill:none;stroke:var(--cin);stroke-width:1.8;stroke-linecap:round}
+.xt ellipse,.xt path{fill:none}
+.xt1{transform-box:view-box;transform-origin:160px 98px;animation:spin 14s linear infinite}
+.xt2{transform-box:view-box;transform-origin:160px 98px;animation:sway 5s ease-in-out infinite}
+.xt3{transform-box:view-box;transform-origin:160px 98px;animation:sway 6.5s ease-in-out infinite reverse}
+.orbb{transform-box:view-box;transform-origin:160px 98px;animation:orbB 3.4s ease-in-out infinite}
+@keyframes orbB{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+.rip{fill:none;stroke:var(--cin2);stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:rip 3.9s ease-out infinite both}
+@keyframes rip{0%{transform:scale(.95);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+
+.face:not(.live) .pic *,.face:not(.live) .pic::after,.face:not(.live) .cover *,.face:not(.live) .portal,.face:not(.live) .portal *{animation-play-state:paused!important}
+@media (prefers-reduced-motion: reduce){
+  .pic *,.pic::after,.cover *,.portal,.portal *{animation:none!important}
+  .leaf,.book{transition-duration:.2s!important}
+}
+
+/* ---------- English edition ---------- */
+.page{line-height:1.6;font-size:calc(var(--fs)*1.06)}
+.flow p{text-indent:1.4em;hyphens:auto;-webkit-hyphens:auto}
+.flow p.cont,.flow p.first{text-indent:0}
+.dc{font-size:3.2em;line-height:.86;margin:.04em .08em 0 0}
+.ch-title{font-size:1.75em;line-height:1.15}
+.ch-en{letter-spacing:.18em}
+.tp-title{font-size:2.3em;line-height:1.1}
+.end-big{font-size:2.6em;letter-spacing:0;line-height:1.05}
+.toc h2{letter-spacing:.18em;text-indent:.18em}
+.t-num{min-width:4.6em}
+.cv-title{font-size:calc(var(--pw)*.092)!important;line-height:1.1!important}
+.cv-sub{letter-spacing:.18em;text-indent:.18em}
+.sub{letter-spacing:.12em}
+.ed-label{letter-spacing:.2em;text-indent:.2em}
+.po-k{letter-spacing:.2em}
+.po-go{letter-spacing:.08em}
+.loading{letter-spacing:.12em}
+.flow .coda p{font-size:1.18em;line-height:1.55;font-style:italic}
+.flow p.note-p{font-size:1.25em}
+.chalk,.handT{font-size:16px}
+.lang{position:fixed;top:12px;right:14px;z-index:3;height:32px;min-width:32px;padding:0 11px;text-decoration:none;font-size:13px;letter-spacing:.04em}
+@media (max-width:480px){.bar{max-width:100%}.bar .btn{padding:0 9px;flex:none}.meta{overflow:hidden}#chap,#where{max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+</style>
+
+<canvas id="dust" aria-hidden="true"></canvas>
+<main class="stage">
+  <div class="clip" id="clip"><div class="book" id="book" role="region" aria-label="Pages of the autobiography" lang="en"></div></div>
+  <div class="loading" id="loading">Opening…</div>
+</main>
+<nav class="bar" aria-label="Turn pages">
+  <button class="btn" id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="meta" aria-live="polite"><div id="where">Cover</div><div id="chap">Tap the cover to open</div></div>
+  <button class="btn" id="tocBtn">Contents</button>
+  <button class="btn" id="edBtn" title="Read it another way">Timeline</button>
+  <button class="btn" id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <a class="btn lang" href="index.html" lang="zh" title="中文版" onclick="this.href='index.html'+location.hash">中文</a>
+</nav>
+
+<script>
+(()=>{
+const CN=['','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十'];
+const RO=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'];
+
+/* ---------------- Content library: the same pieces, read along different lines ---------------- */
+const B={
+piano:['As a kid, playful as ever, I loved three things most: the piano, LEGO and Scratch. Drawing and the like never really grabbed me. Parents back then believed in all-round development. When I was very small, my parents laid a row of things out in front of me and let me pick one. I picked a piano key (if I remember right), so the piano, the king of instruments, followed naturally. The piano gave me my musical roots, and it turned out I happened to have perfect pitch, which made it an even better fit. But most of the time I didn\'t play because I truly loved it, and every mistake earned a smack on the hand.'],
+palace:['My parents sent me to the Children\'s Palace to find a hobby of my own. LEGO was everywhere then, and building my own ideas with my own hands felt deeply rewarding. It was also at the Children\'s Palace that I first met programming. It was a lot like LEGO, only on a computer: you snap blocks of code together, one by one. For the first time I could make games, and for the first time I heard of MIT, because Scratch was made at MIT. MIT built it for young kids, and its drag-and-drop idea was so new. What a brilliant idea! I wanted to build software like that someday, too!'],
+p_blocks:[{plate:'blocks',cap:'LEGO on a computer',q:'You snap blocks of code together, one by one. For the first time, I could make games.'}],
+creator:['Life was beautiful then. I could make my own games and build my own houses. I could build almost any world I wanted, virtual or real, like the creator of my own little world.'],
+fall:['But back then, LEGO and Scratch were mostly about my own ideas and wishes; I lived inside my own inner world. Then, in seventh grade, came a night I still remember. My mom suddenly took me back to our hometown. That night, my mom and my grandmother cried their hearts out. I had never seen my strong mom cry so hard. Her grandfather had died after a fall.'],
+scratchpi:['By then I was taking an advanced Scratch class at the Children\'s Palace called ScratchPi: you wrote Scratch programs that drove LEGO hardware and made it move. In other words, I now had the power to give these things a soul. That was when I started to wonder whether I could use ScratchPi for something more meaningful, something that wasn\'t just about me. Now the problem of falling was right in front of me. Could I solve it?'],
+detector:['As a little kid, I knew nothing about market research. I only thought: I\'ve seen a real pain point, and I have some skills, so I should go solve it. Driven by the urge to act, I started researching step by step: how to detect a fall, how to set the threshold, even how a person would carry the device. I built a small fall-detection device. The case was clunky and the detection wasn\'t very sensitive, but it was the first product I ever made. When I showed it to my mom, I saw the comfort and pride in her eyes, and for the first time I felt what a product means. Helping people and making the world a little better: that is what a product is for. After that I went through more systematic, more advanced product definition and research, and my mom found a mentor to guide me.'],
+yea:['Later, I began to see more of the wider world and of entrepreneurship. I joined a summer program called YEA!, where I built my second product in a more systematic way. We focused on seniors who live alone and made an XR companion for seeing the world. VR was just taking off, and I kept thinking about how to use new technology so that people would benefit. VR\'s greatest strength is immersion: put on the headset and you are inside another world. Our product let seniors in a nursing home put on a headset and feel as if they were back in their hometowns. Many of them had trouble getting around and could never really go home for one more look, so in a way this granted their wish.'],
+hao:['During a site visit, an elderly man who was deaf and mute tried our product, then wrote the character 好, “good,” in the palm of my hand. Seeing the light in his eyes, I truly felt that all my effort had paid off and had meaning.'],
+p_hao:[{plate:'hao',cap:'A 好 written in my palm',q:'An elderly man who was deaf and mute tried our product, then wrote 好, “good,” in the palm of my hand.'}],
+usa:['YEA! also gave me my first trip to the United States, to pitch our product on stage. I was still young, but I could feel the creativity and ideas of the Americans around me, and the country\'s free air got to me even then.'],
+companion:['At the same time, I found new pain points at the nursing home. Many of the seniors there who lived alone were lonely most of the time. When we brought them our product to try and I saw them smile, it suddenly hit me: what if I made a little robot to keep them company? This was, in fact, what I would later learn to call “running the Mom Test, understanding user pain points, and improving features.” Together with my fall detector, it could form a bigger system built just for seniors living alone.'],
+yau:['My earlier research had shown that China was aging fast, especially in the number of seniors living alone. By then I had started to grasp the idea of a market: this market was big, so I chose it. I went on to use ScratchPi to build a complete fall-detection and companion system, which won an S.-T. Yau High School Science Award. It was also the first time my eyes were really opened. I had thought that making a product at my young age was impressive, but at the competition I saw how many people were better than me.'],
+ideal:['Until then, everything had been driven by curiosity. Now I had found some meaning in life. I wanted to create and try more, to truly ship things and truly do good. I realized that if I only did research, my fall-detection and companion system could reach nursing homes but not every senior living alone. I needed to turn these projects into real products. These experiences were already quietly changing my life, and they laid the groundwork for my wish to come to the MIT Media Lab.'],
+stanford1:['In ninth grade, right before high school, I planned to join a lot of summer programs. I was lucky to be accepted to a Stanford summer program, where I first met Design Thinking: a process for thinking that goes from Definition to Prototype to Test. It was the first time I learned, step by step, how to make a product. I couldn\'t help admiring the people who came before me. Many things have shortcuts, but making a product doesn\'t, because any step you skip, you will have to make up later. Only by laying each step on solid ground can you make complete work.'],
+stanford2:['In the program we heard lectures from scientists in different fields, wrote canvases, and gave a presentation on one topic. It widened my view again. Before, I only knew the basic school subjects, like Chinese, math and English; there I discovered FinTech, HealthTech, Cognitive Science and more. It was also my first taste of the American way of learning: speaking up freely and debating in class, sharing any idea right away, the setting that best supports a collision of minds. I felt my thinking being nourished.'],
+backrow1:['In high school, beyond research, I found a new interest: studying people. I discovered I had a knack for it, maybe because I\'m a Gemini and an INFP. I can read people easily, read faces, and tell from small gestures what each person is good at. At the start of high school, when no one knew each other yet, I began a grand project. I gave every classmate a nickname and created a novel world where everyone had a role with matching traits, or skills. A classmate with a sharp tongue, for example, got the skill “Roast.” Everyone loved the novel.'],
+backrow2:['I fell in love with sitting in the back row, not because I didn\'t want to pay attention, but because from the back row I could see everyone\'s behavior and expressions. I watched how true friends and fake friends acted, and slowly understood things by watching. I kept thinking, and arrived at a lot: knowing what to give up, daring to love and to hate, a strong emotional core, being able to pick things up and put them down, keeping feelings inside and answering only to myself. In the end, it all comes down to loving yourself.'],
+hsboring:['High school was busy, but also a bit boring. The boys and girls in my class were somewhat divided, so I mostly hung out with the guys and had very little experience with romance. I wasn\'t very socialized either and had never been to a club. I was a flower raised in a greenhouse.'],
+grandma:['In research, I set off on a new journey. Deep learning was hot then, and, always thinking, I noticed that my grandma loved to sing: every time she came back from singing, she was all smiles, her face glowing. As for me, raised on the piano as a child, I loved music too. Back then I loved the four kings of Chinese pop: Jay Chou, Leehom Wang, David Tao and JJ Lin.'],
+daoxiang:['I found that a song is a truly mysterious and powerful medium. It can take you back to a moment when you once heard it. When I listen to Jay Chou\'s “Daoxiang” (“Rice Fragrance”), I\'m back on an afternoon in my childhood. I didn\'t have a smartphone yet; I listened to the song on a radio and thought it sounded so good. I lay shirtless on the sofa while my grandpa cut watermelon for me in the kitchen. As the song played, my soul slipped back into that carefree little boy.'],
+ktv:['Songs can really move people, too. Back then I had no stories of my own at all, but when I went to KTV and sang Eric Chou\'s songs, like “What\'s Wrong,” I could sing them so sadly that people thought I had a story. Really, I had just slipped into a kind of flow, feeling what the singer must have felt.'],
+p_aimusic:[{plate:'aimusic',cap:'An AI that makes happiness',q:'Seniors could first pick the music that made them happy, and the AI would tailor its songs to them.'}],
+emomusic:['So I began to think: for seniors living alone, besides companionship, we could also work directly on emotion and change the root problem. Listening to more songs, especially songs that bring up positive feelings, might work wonders. Deep learning was very hot, so I wondered whether an AI could learn from a dataset labeled with emotions and generate music with positive emotion. I also worked from memory, because everyone\'s happy music is personal. So seniors could first pick the music that made them happy, and the AI would tailor its songs to them. I carried out this new research, joined Tencent\'s Rhino-Bird program, won the gold award, and made quite a few connections at Tencent.'],
+guardians:['At the same time, as someone who loved studying people, I noticed a problem. “Science and innovation for everyone” was a popular slogan in China, but very few teenagers actually knew how to do a science or innovation project. They might have an idea, but they didn\'t know the whole process. They didn\'t know how to turn that idea into research, into a project. After all, school doesn\'t teach this. So I founded an organization called Science Guardians, with four signature programs: Senior Talks, Lab Trips, Expert Talks and Peer to Peer.',
+ 'Senior Talks invited university students to share not only their fresh college experiences and how they ran their projects, but also to open teenagers\' eyes to more fields. Lab Trips took students into real labs to practice. Expert Talks invited leading experts to share cutting-edge technology as tools. Peer to Peer was one-on-one exchange between students of the same age. It worked well: I built and managed a team of 70+ people, set up its structure and operations, grew the community to 30,000+ students, and reached 500,000+ views across WeChat and Bilibili.'],
+usc1:['In college, I realized how much connection matters. Fresh into college, I went from studying human nature as a small expert to putting it to work. I did far more social work than ever before and started widening my circle. I\'ve always believed that at USC\'s Iovine and Young Academy, the education comes second; the connections are what\'s most valuable. Everyone who comes here is a talent set on growing, and just meeting and talking with them teaches you a lot.'],
+usc2:['When I first arrived, I was still very shy. I even skipped USC\'s Shanghai welcome event on purpose. I thought that in a room full of strangers I\'d be awkward and anxious. After building a circle of friends in high school, I had almost stopped meeting new people. And I was the only one from my high school who came to USC. I was a lone wolf breaking new ground. But I was scared. I was a sensitive, socially anxious boy. I really wasn\'t chill back then; I was on edge all the time. In the end, it came down to not believing in myself.'],
+beach:['Right after school started, I saw a USC beach party for meeting new people. I decided to push myself, break out of my shell and make some friends. I watched students from American high schools meet people easily, with no stage fright, unafraid to talk. Me? On the bus to the beach, I kept staring out the window. I wanted to talk to the student next to me, but I couldn\'t open my mouth; I didn\'t know what to talk about. I kept thinking and thinking until we arrived. On the beach I barely dared to look anyone in the eye, let alone a girl. I was so shy then. I found I could only talk to guys who were as socially anxious as I was. Luckily, I did meet one guy I clicked with.'],
+friends:['Little by little, I made new friends of my own and found different circles. In college, most connections come from friends introducing friends. Unlike high school, where you have your own class, in college the whole campus is where you make friends. And I think it comes down to chance more than anything. I met one friend, for example, in the dining hall. I thought she looked like a girl I followed on Instagram, so I just said hi, and we started talking about mutual friends and quickly got close.'],
+bestfriend:['Back then my best friend was a girl from my own school. You could say she cured my trouble with girls. The first time we met was to finish an assignment together, and I could feel how awkward I was. Because we were in the same program, we took many classes together and slowly got to know each other. But even over meals, I\'d still get stuck trying to find something to talk about.'],
+culture:['At USC I made friends from all over: America, Korea, India and more. We hung out together, and I experienced different cultures. But in the end, I still love Chinese culture most. That cultural confidence is in my bones; after all, I lived in Shanghai for 18 years.'],
+dv1:['In my first two years of college, besides studying and socializing, I mostly traveled with friends. Once I had a car, we explored every beautiful place around Los Angeles. I will always remember that feeling of freedom. This is my youth. I only get one, and only by living it brightly and fiercely can I be true to myself.'],
+dv2:['I still remember: right after I got the car, my friends and I set off for Death Valley. I was truly fearless then. We made no plan and read no guides; all I remember is how fired up we were, heading out to explore and conquer the world. We bought a slab of raw meat and some water at the supermarket and left. Our plan was to build a fire in Death Valley, grill the meat and spend the night there. It was a five-hour drive, so we took turns. It was our first time driving in America, but we felt no fear at all. Our eyes were full of youth.'],
+dv3:['Inside Death Valley, the road was pitch black and the sky was full of stars. It was the first time I had ever seen the stars so clearly. So beautiful. When it was my turn to drive, I remember taking the mountain curves at 80, which scared my friend half to death. Suddenly a donkey appeared in the middle of the road. I turned the wheel slightly and missed it perfectly. We were all shaken afterward, but we had brave, burning hearts, like bright stars in the night sky that would surely guide us.'],
+dv4:['As it turned out, fires weren\'t allowed in the park, and the night was freezing, so we slept in the car. Early the next morning we got up to watch the sunrise and then started exploring Death Valley. Then the tank ran almost dry. No matter how far we drove, there was no end in sight and no signal. We really thought we\'d have to call a helicopter. Luckily, just as the reserve was about to run out, we made it out and found a gas station.'],
+dv5:['After that, we went to all kinds of forests and parks, and to nearby states: Utah, Nevada, Arizona. The hills of America are truly beautiful. I\'ve always felt that one of the most important parts of studying abroad is to experience things, to live the wonder of life in your best years.'],
+love1:['In sophomore year, alongside my studies, I mostly reflected on life and relationships. I met more friends, but I also lost touch with some old ones. I went to more parties and grew braver about showing who I am. I helped some of my friends get into relationships, while I myself got tangled up in a few.'],
+love2:['I think love between a man and a woman is sacred. There\'s so much to it, and it\'s hard to learn; you only come to understand it slowly, after living through enough. But one lesson I\'ve drawn is this: learn to love yourself, and learn to love others. Paying attention to her feelings and respecting them is what matters, not scheming to make her fall for you or trying to gain something from it. That is selfish.'],
+love3:['In sophomore year I tasted both the bitter and the sweet of life, and it made me even surer of one thing: loving yourself matters most. Always remember to grow, and let everything revolve around growing. What lies outside you can be let go in the end; you are the one thing that lasts.'],
+career:['Sophomore year was also when I started to focus on my career.'],
+weird:['Honestly, most international students are a bit odd. But making friends with odd people is its own kind of fun. After all, which normal person ever makes big money?'],
+psych:['So why not study psychology? Because I really want to build products. Psychology and cognitive science are essential, of course. But I prefer to read the essence of other people\'s research, their papers, and feel how they think and understand. I\'ve always believed that when someone spends a lifetime writing a novel, reading it carefully means living through their life once. In the same way, reading these papers lets me experience the flow those experts were in.'],
+
+future:['Looking back, from the fall detector to Island X, everything I made had technology in it: sensors and thresholds, sunlight turned by hand in VR, risk signals in a conversation, matching across forty dimensions. But what kept me going was never the technology itself. It was the person who used it: the comfort in my mom\'s eyes, the 好 an old man wrote in my palm, the player who took off the headset and said it felt like really walking into Dunhuang.',
+ 'This is also why I want to go to the MIT Media Lab. I first learned about MIT because of Scratch. There is deep technology behind it, of course, but its greatest achievement is letting a kid like me build a world on his own for the first time. What the Media Lab does is very close to what I\'ve always wanted to do: turn the most cutting-edge technology into things people actually use and are actually changed by. Not just making a demo, but truly shipping it and truly reaching people.',
+ 'There, I want to keep doing what I\'ve always done: use technology to understand people, then use games, AI and immersive experiences to help everyone explore themselves and find each other. I want to create and try more, to truly ship things and truly do good.',
+ {coda:'As a kid,<br>I was the creator of my own little world.<br>Someday, I want to help more people<br>become the creators of theirs.'}],
+go_dh:['The 好 that the old man wrote in my palm first taught me that immersion can carry people back to places they can no longer reach. In Los Angeles, the farther I was from home, the more I wanted to show others what is carved into my bones. So I wondered: could people step into Dunhuang with their own hands?',
+ {link:{name:'Dunhuang',sub:'Dunhuang: Re:incarnation',desc:'A VR puzzle game inspired by the culture of Dunhuang',url:'https://zeweiyu.com/work/dunhuang'}}],
+go_bia:['The boy on that bus who couldn\'t open his mouth later picked a roommate in a WeChat group just because they shared a name and a hometown, and living together turned out to be hard. I wanted to give the new students after me a better start: a roommate they get along with, people to build things with, and a direction for exploring campus.',
+ {link:{name:'BIA',sub:'A Softer Landing at USC',desc:'A tool that helps new international students land at USC',url:'https://zeweiyu.com/work/bia'}}],
+go_ac:['In those years in the back row, I learned to read people\'s faces as they talked, and to see who was a true friend and who was not. Later I was deceived myself, and then I heard my mom talk about the loan reviews her company was doing. I began to wonder: could AI help people hear what an answer leaves unsaid, without wrongly accusing someone who just isn\'t good at expressing themselves?',
+ {link:{name:'Cognitive Echoes',sub:'ACPF · EMNLP 2026 Industry Track',desc:'Adversarial follow-up questions that help loan officers spot risk in a conversation',url:'https://zeweiyu.com/work/cognitive-echoes'}}],
+go_xm:['I helped my friends find love, yet I couldn\'t say what kind of person I would fall for. If I can\'t even see myself clearly, could AI help me see the patterns I can\'t? If it truly understood a person, could it help them find someone who really fits, instead of using tricks to make one person fall for another?',
+ {link:{name:'Xiaoman',sub:'Learning How We Love',desc:'An AI that gets to know you through conversation and explores intimacy with you',url:'https://zeweiyu.com/work/xiaoman'}}],
+xisland:['I realized that Science Guardians, the organization I founded, did help people innovate and explore themselves, but after hearing a talk, people slowly forgot it. I thought a game might be a better, more immersive experience, so I\'m trying to make educational games that help people explore themselves. That is Island X.',
+ {link:{name:'Island X',sub:'Work in progress',desc:'An educational game that helps people explore themselves',url:null}}]
+};
+const THEN={div:'Back then'};
+const ED={
+time:{name:'Timeline',blurb:'In the order it happened, from piano keys to Island X.',ch:[
+ {t:'Bricks and Piano Keys',fig:'piano',cap:'Keys that play themselves',items:['piano','palace','p_blocks','creator']},
+ {t:'A Fall',fig:'detector',cap:'My first product: a fall detector',items:['fall','scratchpi','detector','yea','hao','p_hao','usa']},
+ {t:'A New Need at the Nursing Home',fig:'robot',cap:'The fall-detection companion system',items:['companion','yau','ideal']},
+ {t:'A Summer at Stanford',fig:'loop',cap:'Not one step skipped',items:['stanford1','stanford2']},
+ {t:'The Back Row',fig:'backrow',cap:'The view from the back row',items:['backrow1','backrow2','hsboring']},
+ {t:'Rice Fragrance',fig:'radio',cap:'An afternoon on the radio',items:['grandma','daoxiang','ktv','p_aimusic','emomusic']},
+ {t:'Science Guardians',fig:'guardians',cap:'From one person to thirty thousand',items:['guardians']},
+ {t:'A Lone Wolf',fig:'bus',cap:'On the bus to the beach',items:['usc1','usc2','beach','friends','bestfriend','culture']},
+ {t:'Stars over Death Valley',fig:'valley',cap:'The night sky over Death Valley',items:['dv1','dv2','dv3','dv4','dv5']},
+ {t:'Bitter and Sweet',fig:'thread',cap:'The red thread',items:['love1','love2','love3','career','weird']},
+ {t:'Why Not Psychology?',fig:'papers',cap:'Reading a paper is reading someone\'s flow',items:['psych']},
+ {t:'Dunhuang',fig:'dunhuang',cap:'Turning sunlight by hand',items:['go_dh']},
+ {t:'BIA',fig:'bia',cap:'Trojan Quest',items:['go_bia']},
+ {t:'Cognitive Echoes',fig:'acpf',cap:'Keeping noise out of the score',items:['go_ac']},
+ {t:'Xiaoman',fig:'xiaoman',cap:'Tangyuan circling a red thread',items:['go_xm']},
+ {t:'Island X',fig:'island',cap:'The next island',items:['xisland']},
+ {kind:'epi',t:'Creator of Little Worlds',fig:'blocks',cap:'LEGO on a computer',items:['future']}
+]},
+projects:{name:'Projects',blurb:'Five projects. Each chapter opens with a piece of growing up.',ch:[
+ {kind:'pro',t:'Building for Someone Else',fig:'detector',cap:'My first product: a fall detector',items:['palace','fall','scratchpi','detector','companion','yau','ideal']},
+ {t:'Dunhuang',fig:'dunhuang',cap:'Turning sunlight by hand',items:[THEN,'yea','hao','p_hao','culture',{div:'Later, I made Dunhuang'},'go_dh']},
+ {t:'BIA',fig:'bia',cap:'Trojan Quest',items:[THEN,'usc2','beach',{div:'Later, I made BIA'},'go_bia']},
+ {t:'Cognitive Echoes',fig:'acpf',cap:'Keeping noise out of the score',items:[THEN,'backrow1','backrow2',{div:'Later, I made ACPF'},'go_ac']},
+ {t:'Xiaoman',fig:'xiaoman',cap:'Tangyuan circling a red thread',items:[THEN,'love1','love2',{div:'Later, I made Xiaoman'},'go_xm']},
+ {t:'Island X',fig:'island',cap:'The next island',items:[THEN,'guardians',{div:'Now, I\'m making Island X'},'xisland']},
+ {kind:'epi',t:'Creator of Little Worlds',fig:'blocks',cap:'LEGO on a computer',items:['creator',{div:'Someday'},'future']}
+]}
+};
+const ORDER=['time','projects'];
+let ed='time';
+try{ const h=location.hash.slice(1), s=localStorage.getItem('mb-ed'); if(ORDER.includes(h)) ed=h; else if(ORDER.includes(s)) ed=s; }catch(e){}
+
+function prepare(){
+  let n=0,fn=0;
+  return ED[ed].ch.map(c=>{
+    const o={...c}; if(!c.kind) o.n=++n; if(c.fig) o.fno=++fn;
+    o.list=c.items.flatMap(x=>typeof x==='string'?B[x]:[x]).map(x=>x&&x.plate?{...x,fno:++fn}:x);
+    return o;
+  });
+}
+
+/* ---------------- Animated figures ---------------- */
+let uid=0;
+const svg=(s,vb='0 0 320 200')=>`<svg viewBox="${vb}" aria-hidden="true">${s}</svg>`;
+const rng=seed=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+const note=(x,y,d,cls='note')=>`<g class="${cls}" style="animation-delay:${d}s"><ellipse cx="${x}" cy="${y}" rx="5" ry="3.6" transform="rotate(-20 ${x} ${y})"/><path d="M${x+4.5} ${y-1} V${y-22} q6 4 8 11"/></g>`;
+const spark=(x,y,d,s=1)=>`<path class="spk" style="animation-delay:${d}s" transform="translate(${x} ${y}) scale(${s})" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6Z"/>`;
+const F={};
+F.piano=()=>{
+  let s='';
+  for(let i=0;i<5;i++) s+=`<line x1="30" x2="290" y1="${12+i*7}" y2="${12+i*7}" class="lt" opacity=".3"/>`;
+  s+=`<rect x="26" y="58" width="268" height="124" rx="8" class="fi"/><rect x="34" y="65" width="252" height="7" rx="2" class="fg" opacity=".75"/>`;
+  const mel=[0,2,4,5,7,9,8,6,3,1];
+  for(let i=0;i<10;i++){const k=mel.indexOf(i); s+=`<rect class="wk${k<0?' idle':''}" x="${40+i*24}" y="76" width="22" height="98" rx="2" style="animation-delay:${(k*0.42).toFixed(2)}s"/>`;}
+  for(const i of [0,1,3,4,5,7,8]) s+=`<rect class="bk" x="${40+i*24+16}" y="76" width="13" height="56" rx="1.5"/>`;
+  s+=note(76,54,0)+note(160,54,1.4)+note(238,54,2.8);
+  return svg(s);
+};
+F.blocks=()=>{
+  const bp=(x,y,w)=>`M${x} ${y} h10 l5 5 h14 l5 -5 h${w-34} q4 0 4 4 v20 q0 4 -4 4 h${-(w-34)} l-5 5 h-14 l-5 -5 h-10 q-4 0 -4 -4 v-20 q0 -4 4 -4z`;
+  let s='';
+  [['when ⚑ clicked','fb1',126],['repeat 10','fb2',134],['move 10 steps','fb3',112]].forEach(([t,c,w],i)=>{const y=34+i*28; s+=`<g class="snap" style="animation-delay:${i*.5}s"><path class="${c}" d="${bp(24,y,w)}"/><text class="btx" x="36" y="${y+18}">${t}</text></g>`;});
+  s+=`<g class="go" style="animation-delay:0s"><path class="fg" stroke="var(--ink)" stroke-width="1" d="M40 146 l4.7 9.5 10.5 1.5 -7.6 7.4 1.8 10.4 -9.4 -4.9 -9.4 4.9 1.8 -10.4 -7.6 -7.4 10.5 -1.5z"/></g>`;
+  s+=`<line x1="20" x2="186" y1="184" y2="184" class="lt" opacity=".4"/>`;
+  s+=`<rect x="200" y="174" width="104" height="8" class="fm"/>`;
+  const brick=(x,y,w,c,d)=>{let b=`<g class="drop" style="animation-delay:${d}s"><rect x="${x}" y="${y}" width="${w}" height="20" rx="2" class="${c}"/>`; for(let k=0;k<Math.floor(w/12);k++) b+=`<rect x="${x+3+k*12}" y="${y-5}" width="8" height="5" rx="1" class="${c}"/>`; return b+'</g>';};
+  s+=brick(206,154,60,'fb1',1.4)+brick(230,129,60,'fb3',1.9)+brick(214,104,48,'fb2',2.4);
+  return svg(s);
+};
+F.detector=()=>{
+  let s=`<path class="ln" d="M58 50 q22 -32 44 0"/><rect x="34" y="48" width="92" height="112" rx="20" class="dev"/><rect x="47" y="62" width="66" height="34" rx="5" class="fn"/><path class="sigs" d="M52 82 h12 l4 -10 l5 18 l4 -8 h30"/><circle cx="80" cy="128" r="8" class="led"/><text class="tx sm" x="80" y="180" text-anchor="middle">clunky case · v0.1</text><path class="lt" d="M150 166 H304 M150 166 V34"/><line x1="150" x2="304" y1="80" y2="80" class="thr"/><text class="tx sm cin" x="302" y="74" text-anchor="end">threshold</text>`;
+  const r=rng(7), pts=[];
+  for(let x=152;x<=300;x+=4){let y=142+(r()-.5)*6; if(x===224||x===228)y=120; if(x===232)y=56; if(x===236)y=160; if(x===240)y=128; if(x===244)y=148; pts.push(x+','+y.toFixed(1));}
+  s+=`<polyline class="sig" pathLength="100" points="${pts.join(' ')}"/><g class="alert"><circle cx="232" cy="42" r="9" class="fc"/><text x="232" y="46.5" text-anchor="middle" class="btx b">!</text></g>`;
+  return svg(s);
+};
+F.hao=()=>{
+  const palm='M52 196 C48 170 40 150 40 128 L36 92 C35 82 48 80 50 90 L54 118 L54 70 C54 60 68 60 68 70 L70 114 L72 60 C72 50 86 50 86 60 L87 114 L90 68 C90 58 104 58 104 68 L104 124 L114 108 C120 98 134 104 128 116 L108 160 C102 172 102 184 104 196 Z';
+  let s=`<g transform="translate(86 4)"><path class="palm" d="${palm}"/><path class="lt" opacity=".3" d="M46 138 q22 -10 52 0 M50 176 q20 -6 44 2"/><text class="hao" x="76" y="172" text-anchor="middle">好</text></g>`;
+  [[60,44,0,1],[252,52,.8,1.3],[46,150,1.6,.9],[268,150,2.2,1.1],[226,22,2.8,.8],[96,24,1.2,.7]].forEach(a=>s+=spark(...a));
+  return svg(s);
+};
+F.robot=()=>{
+  let s=`<line x1="14" x2="306" y1="176" y2="176" class="lt" opacity=".4"/>
+  <path class="ln" d="M28 176 V112 q0 -12 12 -12 h12 M28 142 h74 v34"/>
+  <path class="fm" d="M42 142 q2 -30 22 -32 q20 2 24 32z"/><circle cx="64" cy="94" r="13" class="pa"/><circle cx="64" cy="94" r="13" class="ln1" fill="none"/>
+  <path class="ln1" fill="none" d="M57 92 h4 M67 92 h4"/><path class="ln1" fill="none" d="M60 100 q4 3 8 0"/>
+  <path class="ln" d="M80 124 l16 6"/><rect x="92" y="126" width="8" height="7" rx="1.5" class="fc"/>
+  <path class="link" d="M101 128 Q150 108 198 120"/>
+  <rect x="182" y="52" width="52" height="40" rx="11" class="rb"/><ellipse class="eye" cx="200" cy="71" rx="4" ry="5"/><ellipse class="eye" cx="216" cy="71" rx="4" ry="5"/><path class="ln1" fill="none" d="M202 82 q6 5 12 0"/>
+  <path class="ln" d="M208 52 V41"/><circle cx="208" cy="38" r="4" class="ant"/>
+  <rect x="186" y="96" width="44" height="50" rx="11" class="rb"/><rect x="196" y="108" width="24" height="14" rx="3" class="fn"/><path class="sigs" d="M198 115 h5 l2 -4 l3 8 l2 -4 h6"/>
+  <circle cx="196" cy="156" r="8" class="pa"/><circle cx="196" cy="156" r="8" class="ln1" fill="none"/><circle cx="220" cy="156" r="8" class="pa"/><circle cx="220" cy="156" r="8" class="ln1" fill="none"/>
+  <path class="ln" d="M230 112 l12 14"/>
+  <g class="wave"><path class="ln" d="M186 108 L166 94"/><circle cx="164" cy="92" r="4" class="pa"/></g>`;
+  [[150,70,0],[132,62,1.2],[160,56,2.4]].forEach(([x,y,d])=>s+=`<path class="hrt" style="animation-delay:${d}s" d="M${x} ${y} c-5 -7 -14 -2 -7 7 l7 7 l7 -7 c7 -9 -2 -14 -7 -7z"/>`);
+  return svg(s);
+};
+F.loop=()=>{
+  const cx=160,cy=100,R=62,L=['Empathize','Define','Ideate','Prototype','Test'];
+  let s=`<circle cx="${cx}" cy="${cy}" r="${R}" class="lt dash"/>`;
+  L.forEach((l,i)=>{const a=(-90+i*72)*Math.PI/180,c=Math.cos(a),x=cx+R*c,y=cy+R*Math.sin(a),lx=cx+(R+20)*c,ly=cy+(R+19)*Math.sin(a)+4;
+    s+=`<circle class="nd" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" style="animation-delay:${(i*1.2).toFixed(1)}s"/><text class="tf" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${Math.abs(c)<.2?'middle':(c>0?'start':'end')}">${l}</text>`;});
+  s+=`<g class="orbit"><circle cx="${cx}" cy="${cy-R}" r="5" class="fc"/></g><text class="tf" x="${cx}" y="${cy-3}" text-anchor="middle" style="font-size:17px">Design</text><text class="tf" x="${cx}" y="${cy+16}" text-anchor="middle" style="font-size:17px">Thinking</text>`;
+  return svg(s);
+};
+F.backrow=()=>{
+  let s=`<rect x="96" y="10" width="128" height="34" rx="2" class="fm"/><text x="160" y="33" text-anchor="middle" class="chalk">The Cast · Vol. I</text>`;
+  const rows=[[6,5,26,62],[5,7,38,90],[4,9,52,122],[3,12,74,166]];
+  rows.forEach(([n,r,sp,y])=>{const w=(n-1)*sp; for(let k=0;k<n;k++){const x=160-w/2+k*sp; s+=`<ellipse cx="${x}" cy="${y+r*1.6}" rx="${r*1.7}" ry="${r*.9}" class="sh"/><circle cx="${x}" cy="${y}" r="${r}" class="fi"/>`;} s+=`<line x1="${160-w/2-r*2}" x2="${160+w/2+r*2}" y1="${y+r*2.5}" y2="${y+r*2.5}" class="lt" opacity=".45"/>`;});
+  [['Roast',122,69,0],['Skill ★',238,99,1.5],['Role',236,69,3]].forEach(([t,x,y,d])=>s+=`<g class="tag" style="animation-delay:${d}s"><rect x="${x-24}" y="${y-13}" width="48" height="18" rx="9" class="tg"/><path class="tg" d="M${x-4} ${y+5} l4 5 l4 -5z"/><text class="btx" x="${x}" y="${y+1}" text-anchor="middle">${t}</text></g>`);
+  return svg(s);
+};
+F.radio=()=>{
+  let s=`<path class="ln w3" d="M112 64 Q160 22 208 64"/><rect x="84" y="62" width="152" height="108" rx="18" class="dev"/><g class="spkr">`+[30,22,14,6].map(r=>`<circle cx="128" cy="116" r="${r}" class="grill"/>`).join('')+`</g><rect x="170" y="88" width="52" height="24" rx="3" class="pa"/><rect x="170" y="88" width="52" height="24" rx="3" class="ln1" fill="none"/>`;
+  for(let x=174;x<=218;x+=4) s+=`<line x1="${x}" x2="${x}" y1="90" y2="${x%8?94:97}" class="lt"/>`;
+  s+=`<line class="needle" x1="180" x2="180" y1="89" y2="111"/><text class="tx sm" x="196" y="128" text-anchor="middle">Daoxiang</text><circle cx="182" cy="148" r="7" class="pa"/><circle cx="182" cy="148" r="7" class="ln1" fill="none"/><circle cx="210" cy="148" r="7" class="pa"/><circle cx="210" cy="148" r="7" class="ln1" fill="none"/>`;
+  [0,1,2].forEach(i=>s+=`<path class="arc" style="animation-delay:${i*.3}s" d="M${248+i*12} ${100-i*9} q${10+i*3} ${16+i*9} 0 ${32+i*18}"/>`);
+  s+=`<g class="bob"><path d="M14 152 A30 30 0 0 0 74 152 Z" class="fc"/><path d="M14 152 A30 30 0 0 0 74 152" class="rind"/>`+[[32,160],[44,167],[56,160],[44,156]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.6" ry="2.6" class="fi"/>`).join('')+`</g>`;
+  s+=note(112,58,0)+note(150,52,1.4)+note(134,46,2.8);
+  return svg(s);
+};
+F.aimusic=()=>{
+  let s='';
+  [['joy',44],['warmth',90],['memory',136]].forEach(([t,y],i)=>s+=`<g class="feed" style="animation-delay:${i}s"><rect x="14" y="${y-14}" width="56" height="24" rx="12" class="tg2"/><text class="tx" x="42" y="${y+2}" text-anchor="middle">${t}</text></g>`);
+  s+=`<rect x="112" y="56" width="80" height="88" rx="14" class="fm"/><text class="aiT" x="152" y="96" text-anchor="middle">AI</text><circle cx="152" cy="120" r="9" class="gear"/><path class="ln" d="M198 100 h12 m-5 -5 l5 5 l-5 5"/>`;
+  for(let i=0;i<5;i++) s+=`<line x1="216" x2="308" y1="${76+i*8}" y2="${76+i*8}" class="lt" opacity=".6"/>`;
+  [108,100,92,96,84,88].forEach((y,k)=>{const x=226+k*14; s+=`<g class="nt" style="animation-delay:${(k*.4).toFixed(1)}s"><ellipse cx="${x}" cy="${y}" rx="5" ry="3.6" transform="rotate(-20 ${x} ${y})"/><path d="M${x+4.5} ${y-1} V${y-20}"/></g>`;});
+  s+=`<circle cx="262" cy="160" r="16" class="pa"/><circle cx="262" cy="160" r="16" class="ln1" fill="none"/><path class="ln1" fill="none" d="M255 156 q2 -3 4 0 M265 156 q2 -3 4 0 M254 164 q8 8 16 0"/><text class="tx sm" x="152" y="168" text-anchor="middle">positive · personal</text>`;
+  return svg(s);
+};
+F.bus=()=>{
+  const id='cw'+(++uid);
+  const palm=x=>`<path class="trunk" d="M${x} 134 q5 -26 -1 -54"/><path class="frond" d="M${x-1} 80 q-14 -6 -22 4 M${x-1} 80 q14 -8 22 2 M${x-1} 80 q-8 -14 -18 -14 M${x-1} 80 q8 -14 18 -12 M${x-1} 80 q0 -14 4 -18"/>`;
+  let s=`<rect width="320" height="200" class="wall"/><clipPath id="${id}"><rect x="34" y="16" width="268" height="124" rx="14"/></clipPath><g clip-path="url(#${id})"><rect x="30" y="12" width="280" height="132" class="sky"/><circle cx="254" cy="48" r="15" class="sun"/><path d="M30 120 Q90 92 150 112 T300 104 V150 H30Z" class="hill"/><rect x="30" y="130" width="280" height="14" class="road"/><g class="scroll">`;
+  for(let k=0;k<8;k++) s+=palm(40+k*80);
+  s+=`<line class="roadline" x1="20" x2="700" y1="137" y2="137"/></g></g><rect x="34" y="16" width="268" height="124" rx="14" class="win"/><line x1="168" y1="16" x2="168" y2="140" class="ln w3"/>`;
+  s+=`<path class="fi" d="M40 200 Q46 152 88 150 Q130 152 138 200Z"/><circle cx="88" cy="128" r="22" class="fi"/>`;
+  for(let a=190;a<=350;a+=20){const r=a*Math.PI/180; s+=`<circle cx="${(88+21*Math.cos(r)).toFixed(1)}" cy="${(126+21*Math.sin(r)).toFixed(1)}" r="5.5" class="fi"/>`;}
+  s+=`<path class="glass" d="M96 124 L110 122"/><rect x="109" y="117" width="5" height="9" rx="1.5" class="glass"/>`;
+  s+=`<g class="think"><circle cx="122" cy="104" r="3" class="bub"/><circle cx="132" cy="92" r="5" class="bub"/><ellipse cx="190" cy="68" rx="54" ry="18" class="bub"/><text class="handT" x="190" y="73" text-anchor="middle">What do I say…</text></g>`;
+  return svg(s);
+};
+F.valley=()=>{
+  const r=rng(42);
+  let s=`<rect width="320" height="200" class="night"/><ellipse cx="170" cy="60" rx="190" ry="26" transform="rotate(-18 170 60)" class="milky"/>`;
+  for(let i=0;i<56;i++){const x=r()*320,y=r()*122,rad=.5+r()*1.4; s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad.toFixed(2)}" class="star" style="animation-delay:${(r()*4).toFixed(2)}s;animation-duration:${(2+r()*3).toFixed(2)}s"/>`;}
+  s+=`<line class="shoot" x1="58" y1="18" x2="86" y2="31"/><path class="mtn" d="M0 132 L40 108 L70 120 L112 94 L150 118 L192 100 L232 122 L272 102 L320 120 V200 H0Z"/><path class="mtn2" d="M0 152 Q80 140 160 148 T320 146 V200 H0Z"/>`;
+  const road='M150 200 C140 182 190 176 172 164 C158 156 196 150 184 142 C176 136 190 132 186 128';
+  s+=`<path class="roadn" d="${road}"/><g><circle r="9" class="glow"/><circle r="2.6" class="hl"/><animateMotion dur="7s" repeatCount="indefinite" path="${road}"/><animate attributeName="opacity" values="1;1;0" keyTimes="0;.85;1" dur="7s" repeatCount="indefinite"/></g>`;
+  s+=`<g class="donkey" transform="translate(232 162)"><ellipse cx="0" cy="0" rx="12" ry="6.5"/><path class="bd" d="M9 -3 L16 -13 L22 -11 L17 -1Z"/><path class="ears" d="M16 -13 l-1 -7 M18 -13 l2 -7"/><path class="legs" d="M-8 4 v9 M-4 5 v8 M5 5 v8 M9 4 v9"/><path class="tail" d="M-12 -1 q-5 3 -3 9"/></g>`;
+  return svg(s);
+};
+F.thread=()=>{
+  let s=`<line x1="20" x2="300" y1="170" y2="170" class="lt" opacity=".4"/>`;
+  const person=(x,c)=>`<path class="${c}" d="M${x-20} 170 Q${x-18} 110 ${x} 106 Q${x+18} 110 ${x+20} 170Z"/><circle cx="${x}" cy="86" r="14" class="pa"/><circle cx="${x}" cy="86" r="14" class="ln1" fill="none"/>`;
+  s+=person(70,'fm')+person(250,'fc2')+`<path class="ln" d="M84 126 l8 6 M236 126 l-8 6"/>`;
+  s+=`<path class="redthread" d="M92 132 Q160 156 228 132"><animate attributeName="d" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="M92 132 Q160 156 228 132;M92 132 Q160 112 228 132;M92 132 Q160 156 228 132"/></path>`;
+  [[160,118,0],[148,110,1.2],[172,108,2.4]].forEach(([x,y,d])=>s+=`<path class="hrt" style="animation-delay:${d}s" d="M${x} ${y} c-5 -7 -14 -2 -7 7 l7 7 l7 -7 c7 -9 -2 -14 -7 -7z"/>`);
+  s+=spark(40,40,0)+spark(280,36,1.4,1.2)+spark(160,40,2.2,.8);
+  return svg(s);
+};
+F.papers=()=>{
+  let s=`<line x1="10" x2="310" y1="172" y2="172" class="lt" opacity=".4"/><path class="beam2" d="M256 90 L192 168 L264 170 L270 90Z"/>`;
+  for(let i=0;i<4;i++) s+=`<g transform="rotate(${-5+i*3} 60 ${160-i*7})"><rect x="${25+i*2}" y="${150-i*7}" width="70" height="20" class="pa"/><rect x="${25+i*2}" y="${150-i*7}" width="70" height="20" class="ln1" fill="none"/></g>`;
+  s+=`<text class="tf" x="62" y="122" text-anchor="middle" style="font-size:11px">papers</text>`;
+  s+=`<path class="pa" d="M160 168 Q124 154 96 162 V108 Q124 100 160 114Z"/><path class="ln1" fill="none" d="M160 168 Q124 154 96 162 V108 Q124 100 160 114Z"/><path class="pa" d="M160 168 Q196 154 224 162 V108 Q196 100 160 114Z"/><path class="ln1" fill="none" d="M160 168 Q196 154 224 162 V108 Q196 100 160 114Z"/>`;
+  let k=0; for(const side of [-1,1]) for(let i=0;i<6;i++){const y=122+i*6; s+=`<path class="rd" pathLength="1" style="animation-delay:${(k++*0.35).toFixed(2)}s" d="M${160+side*10} ${y+side*0} L${160+side*54} ${y-4}"/>`;}
+  s+=`<path class="ln" d="M282 172 V96 L264 84"/><path class="fg" d="M250 78 h26 l-7 14 h-12z"/>`;
+  [['think',122,0],['feel',164,1.6],['flow',198,3.2]].forEach(([w,x,d])=>s+=`<text class="riseW" x="${x}" y="100" style="animation-delay:${d}s">${w}</text>`);
+  const r=rng(5); for(let i=0;i<9;i++) s+=`<circle class="mote" cx="${(110+r()*100).toFixed(1)}" cy="${(110+r()*10).toFixed(1)}" r="${(1+r()*1.4).toFixed(1)}" style="animation-delay:${(r()*4.8).toFixed(2)}s"/>`;
+  return svg(s);
+};
+F.xiaoman=()=>{
+  const g='xmg'+(++uid);
+  let s=`<defs><radialGradient id="${g}" cx=".38" cy=".34" r=".72"><stop offset="0" style="stop-color:var(--keyw)"/><stop offset=".7" style="stop-color:var(--paper)"/><stop offset="1" style="stop-color:var(--paper3)"/></radialGradient></defs>`;
+  s+=`<ellipse cx="160" cy="160" rx="44" ry="7" class="sh"/>`;
+  [0,1,2].forEach(i=>s+=`<circle class="rip" cx="160" cy="98" r="40" style="animation-delay:${i*1.3}s"/>`);
+  s+=`<g class="xt xt1"><ellipse cx="160" cy="98" rx="78" ry="20" transform="rotate(-18 160 98)"/></g>`;
+  s+=`<g class="orbb"><circle cx="160" cy="98" r="38" fill="url(#${g})" stroke="var(--ink3)" stroke-width="1"/><ellipse cx="146" cy="84" rx="10" ry="6" fill="var(--keyw)" opacity=".8"/></g>`;
+  s+=`<g class="xt xt2"><path d="M86 112 Q160 140 236 84"/></g><g class="xt xt3"><path d="M100 72 Q170 52 226 118"/></g>`;
+  [[70,40,0],[252,46,1],[240,150,2],[80,150,2.6]].forEach(([x,y,d])=>s+=`<path class="hrt" style="animation-delay:${d}s" d="M${x} ${y} c-4 -6 -12 -2 -6 6 l6 6 l6 -6 c6 -8 -2 -12 -6 -6z"/>`);
+  return svg(s);
+};
+F.dunhuang=()=>{
+  let s=`<rect x="-20" width="200" height="120" class="sand"/><circle cx="138" cy="18" r="10" class="sun"/><path class="cave" d="M22 120 V64 Q80 6 138 64 V120Z"/><g class="beam"><path class="beamP" d="M138 18 L56 114 L94 118Z"/></g><path class="ribbon" d="M42 70 q18 -18 38 -6 t40 -8"/><g class="wheel"><circle cx="80" cy="100" r="11"/><circle cx="80" cy="100" r="3"/>`;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4; s+=`<path d="M${(80+3*Math.cos(a)).toFixed(1)} ${(100+3*Math.sin(a)).toFixed(1)} L${(80+16*Math.cos(a)).toFixed(1)} ${(100+16*Math.sin(a)).toFixed(1)}"/>`;}
+  return svg(s+'</g>','-16 0 192 120');
+};
+F.bia=()=>{
+  let s=`<rect x="-20" width="200" height="120" class="pa"/>`;
+  for(let c=-1;c<5;c++) for(let r=0;r<3;r++) s+=`<rect x="${8+c*38}" y="${10+r*36}" width="30" height="28" rx="2" class="blk"/>`;
+  s+=`<path class="route" d="M22 102 L42 102 L42 66 L80 66 L80 30 L136 30"/>`;
+  [[42,102,.4],[80,66,1.2],[136,30,2.2]].forEach(([x,y,d])=>s+=`<g class="pin" style="animation-delay:${d}s"><path d="M${x} ${y} c0 -6 -7 -8 -7 -14 a7 7 0 0 1 14 0 c0 6 -7 8 -7 14z"/><circle cx="${x}" cy="${y-14}" r="2.6"/></g>`);
+  s+=`<circle class="flash" cx="136" cy="16" r="10"/><rect x="52" y="106" width="56" height="12" rx="6" class="pa" opacity=".9"/><text class="tf" x="80" y="115" text-anchor="middle" style="font-size:9px">Trojan Quest</text>`;
+  return svg(s,'-16 0 192 120');
+};
+F.guardians=()=>{
+  const inner=[],outer=[]; let s='';
+  for(let i=0;i<6;i++){const a=i/6*2*Math.PI-Math.PI/2; inner.push([160+62*Math.cos(a),100+44*Math.sin(a)]);}
+  for(let i=0;i<14;i++){const a=i/14*2*Math.PI-Math.PI/2+.22; outer.push([160+128*Math.cos(a),100+76*Math.sin(a)]);}
+  outer.forEach(([x,y],i)=>{const [ix,iy]=inner[Math.floor(i*6/14)]; s+=`<line class="glk" x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" style="animation-delay:${(1.6+i*.14).toFixed(2)}s"/>`;});
+  inner.forEach(([x,y],i)=>s+=`<line class="glk" x1="160" y1="100" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" style="animation-delay:${(i*.22).toFixed(2)}s"/>`);
+  outer.forEach(([x,y],i)=>s+=`<circle class="gn fg" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="animation-delay:${(1.7+i*.14).toFixed(2)}s"/>`);
+  inner.forEach(([x,y],i)=>s+=`<circle class="gn fm" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" style="animation-delay:${(i*.22).toFixed(2)}s"/>`);
+  s+=`<path class="fc" d="M160 74 L182 82 V100 Q182 120 160 128 Q138 120 138 100 V82 Z"/><path d="M160 79 L177 85.5 V100 Q177 116 160 123 Q143 116 143 100 V85.5 Z" fill="none" stroke="var(--paper)" stroke-width="1"/><text x="160" y="108" text-anchor="middle" class="btx b" style="font-family:var(--f-fellsc);font-size:22px">S</text>`;
+  return svg(s);
+};
+F.acpf=()=>{
+  const id='ac'+(++uid); let pts=[];
+  for(let x=14;x<=210;x+=2){const env=.35+.65*Math.abs(Math.sin(Math.PI*x/60)); pts.push(x+','+(92+16*env*Math.sin(2*Math.PI*x/12)).toFixed(1));}
+  let s=`<clipPath id="${id}"><rect x="14" y="56" width="114" height="72"/></clipPath><text class="tx sm" x="16" y="48">call audio</text><line x1="14" x2="128" y1="92" y2="92" class="lt" opacity=".3"/><g clip-path="url(#${id})"><polyline class="wv scroll2" points="${pts.join(' ')}"/></g>`;
+  s+=`<g class="nz"><ellipse cx="34" cy="70" rx="5" ry="3.6" transform="rotate(-20 34 70)" class="fi" opacity=".55"/><path d="M38.5 69 V50 q6 4 8 11" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.4"/><text class="tx sm" x="28" y="44" opacity=".7">noise</text></g>`;
+  s+=`<rect x="136" y="56" width="22" height="72" rx="3" class="pa2" stroke="var(--ink)" stroke-width="1.5"/><path d="M141 70 h12 M141 82 h12 M141 94 h12 M141 106 h12 M141 118 h12" class="lt"/><text class="tx sm" x="147" y="146" text-anchor="middle">QC</text>`;
+  s+=`<path class="nzx" d="M140 38 l14 14 M154 38 l-14 14" stroke="var(--cin)" stroke-width="3" stroke-linecap="round"/>`;
+  [0,.8,1.6,2.4].forEach(d=>s+=`<circle class="pk fc" cx="162" cy="92" r="3.2" style="animation-delay:${d}s"/>`);
+  [['fm',36,0],['fg',52,.5],['fc2',28,1],['fm',44,1.5]].forEach(([c,h,d],i)=>s+=`<rect class="ibar ${c}" x="${200+i*20}" y="${128-h}" width="13" height="${h}" rx="1.5" style="animation-delay:${d}s"/>`);
+  s+=`<line x1="194" x2="284" y1="128" y2="128" class="lt"/><text class="tx sm" x="239" y="146" text-anchor="middle">four signals</text>`;
+  s+=`<text class="tf" x="160" y="182" text-anchor="middle" style="font-size:14px">G-Mean = √(TPR × TNR)</text>`;
+  return svg(s);
+};
+F.island=()=>{
+  let s=`<rect width="320" height="200" class="sky" opacity=".55"/><circle cx="262" cy="42" r="16" class="sun"/>`;
+  s+=`<g class="drift"><ellipse cx="70" cy="40" rx="22" ry="7" class="pa"/><ellipse cx="86" cy="35" rx="14" ry="7" class="pa"/></g>`;
+  s+=`<rect x="0" y="128" width="320" height="72" class="sea"/>`;
+  s+=`<g class="scroll">`;
+  for(let r=0;r<3;r++){let d=`M-80 ${144+r*18}`; for(let k=0;k<26;k++) d+=` q10 -5 20 0`; s+=`<path d="${d}" class="swave"/>`;}
+  s+=`</g><path class="sand" d="M88 136 Q118 92 160 94 Q206 92 236 136 Z"/><path class="trunk" d="M130 112 q4 -24 -2 -48"/><path class="frond" d="M128 64 q-14 -6 -22 4 M128 64 q14 -8 22 2 M128 64 q-8 -14 -18 -14 M128 64 q8 -14 18 -12"/>`;
+  s+=`<g class="xmk"><path d="M180 108 l14 14 M194 108 l-14 14" stroke="var(--cin)" stroke-width="4" stroke-linecap="round"/></g>`;
+  s+=`<g><path d="M-10 0 h20 l-4 6 h-12 z" class="fi"/><path d="M0 -2 V-18 L10 -4 Z" class="pa" stroke="var(--ink)" stroke-width="1"/><animateMotion dur="12s" repeatCount="indefinite" path="M36 162 a124 20 0 1 0 248 0 a124 20 0 1 0 -248 0"/></g>`;
+  return svg(s);
+};
+const emblem=()=>{let s=`<circle cx="50" cy="50" r="46" class="em-ring"/><circle cx="50" cy="50" r="38" class="em-dash"/><g class="em-orb">`; for(let i=0;i<8;i++){const a=i*Math.PI/4; s+=`<circle cx="${(50+42*Math.cos(a)).toFixed(1)}" cy="${(50+42*Math.sin(a)).toFixed(1)}" r="${i%2?1.4:2.4}"/>`;} return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</g><path class="em-star" d="M50 30 L54 46 L70 50 L54 54 L50 70 L46 54 L30 50 L46 46Z"/></svg>`;};
+
+const chapNum=c=>c.kind==='pro'?'Prologue':c.kind==='epi'?'Epilogue':'Chapter '+RO[c.n];
+const chapEn=c=>c.kind==='pro'?'Prologue':c.kind==='epi'?'Epilogue':'Chapter '+RO[c.n];
+const figHTML=(id,no,cap)=>`<figure class="fig"><div class="frame"><div class="pic">${F[id]()}</div></div>${cap?`<figcaption><b>Fig. ${RO[no]}</b>${cap}</figcaption>`:''}</figure>`;
+const openerHTML=c=>`<div class="opener">${c.fig?figHTML(c.fig,c.fno,c.cap):''}<div class="ch-en">${chapEn(c)}</div><div class="ch-title">${c.t}</div><div class="rule"><i></i></div></div>`;
+const plateHTML=b=>`<div class="plate"><div class="pl-no">Plate ${RO[b.fno]}</div>${figHTML(b.plate,b.fno,b.cap)}<div class="pl-q">${b.q.replace(/^“|”$/g,'')}</div></div>`;
+const portalHTML=l=>{
+  const inner=`<span class="po-k">${l.url?'Portfolio':'Project page coming soon'}</span><span class="po-n">${l.name}</span><span class="po-s">${l.sub}</span><span class="po-d">${l.desc}</span>${l.url?`<span class="po-go">Open the project page <i>→</i></span>`:''}`;
+  return l.url?`<a class="portal" href="${l.url}" target="_blank" rel="noopener">${inner}</a>`:`<div class="portal soon">${inner}</div>`;
+};
+const edTabs=()=>`<div class="ed-label">Read it another way</div><div class="ed-tabs" role="group" aria-label="Choose a reading">${ORDER.map(k=>`<button class="ed-tab${k===ed?' on':''}" data-ed="${k}" aria-pressed="${k===ed}">${ED[k].name}</button>`).join('')}</div><div class="ed-blurb">${ED[ed].blurb}</div>`;
+const titleHTML=()=>`<div class="titlepage"><div class="tp-en">The Autobiography of</div><div class="tp-name">Andy Yu</div><div class="tp-title">Creator of Little Worlds</div><div class="rule" style="width:40%"><i></i></div><div class="tp-role">Product + Experience Designer</div>${edTabs()}<div class="seal">AY</div></div>`;
+const endHTML=()=>`<div class="endpage"><div class="end-big">To be<br>continued</div><div class="rule" style="width:36%"><i></i></div><div class="end-en">the story goes on</div><a class="end-link" href="https://zeweiyu.com/" target="_blank" rel="noopener">zeweiyu.com</a><div class="seal" style="margin-top:.6em">AY</div></div>`;
+const coverHTML=()=>`<div class="cover"><div class="cv-frame"><i></i><i></i><i></i><i></i><div class="cv-top">Andy Yu</div><div class="cv-emblem">${emblem()}</div><div class="cv-title">Creator of<br>Little Worlds</div><div class="cv-sub">An Autobiography · ${ED[ed].name}</div><div class="cv-bot">MMXXVI</div></div></div>`;
+const backHTML=()=>`<div class="cover backc"><div class="cv-frame"><i></i><i></i><i></i><i></i><div class="cv-emblem" style="width:calc(var(--pw)*.2)">${emblem()}</div><div class="cv-bot" style="color:var(--gold)">Andy Yu</div></div></div>`;
+const endpHTML=withPlate=>`<div class="endp">${withPlate?`<div class="bookplate"><div class="bp-ex">Ex Libris</div><div class="bp-name">Andy Yu</div><div class="bp-hint">Tap the right page to turn forward,<br>the left page to turn back.<br>The ← → keys work too.<br>Switch readings on the title page.</div></div>`:''}</div>`;
+const verso=()=>`<div class="verso"></div>`;
+
+/* ---------------- Layout and page turning ---------------- */
+const root=document.documentElement, clip=document.getElementById('clip'), book=document.getElementById('book');
+const whereEl=document.getElementById('where'), chapEl=document.getElementById('chap');
+const prevB=document.getElementById('prev'), nextB=document.getElementById('next'), tocB=document.getElementById('tocBtn'), edB=document.getElementById('edBtn');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let PW,PH,dbl=true,P=[],leaves=[],f=0,maxF=0,starts=[];
+
+function dims(){
+  const vw=root.clientWidth, vh=window.innerHeight;
+  const W=vw-32, H=Math.max(380,vh-112);
+  let pw=Math.min(H*0.7,W/2,560), ph;
+  dbl=pw>=330;
+  if(dbl) ph=Math.min(H,pw/0.66); else { pw=Math.min(W,520,H*0.72); ph=Math.min(H,pw/0.6); }
+  PW=Math.floor(pw); PH=Math.floor(ph);
+  const fs=Math.max(12.5,Math.min(17.5,PW/25)), px=Math.round(PW*0.1), pt=Math.round(PH*0.085), pb=Math.round(PH*0.085);
+  const st=root.style;
+  st.setProperty('--pw',PW+'px'); st.setProperty('--ph',PH+'px'); st.setProperty('--fs',fs.toFixed(2)+'px');
+  st.setProperty('--px',px+'px'); st.setProperty('--pt',pt+'px'); st.setProperty('--pb',pb+'px'); st.setProperty('--flowH',(PH-pt-pb)+'px');
+  document.body.classList.toggle('single',!dbl);
+}
+
+function paginate(){
+  const chs=prepare();
+  const meas=document.createElement('div'); meas.className='measure'; meas.style.width=PW+'px'; meas.style.height=PH+'px';
+  meas.innerHTML='<div class="page front"><div class="flow"></div></div>'; document.body.appendChild(meas);
+  const flow=meas.querySelector('.flow');
+  const fits=(extra=0)=>{ if(flow.scrollHeight>flow.clientHeight+1) return false; if(!extra) return true; const lc=flow.lastElementChild; return !lc||lc.offsetTop+lc.offsetHeight+extra<=flow.clientHeight+1; };
+  const out=[{kind:'title'},{kind:'toc'}]; let cur=null, pending=[]; starts=[];
+  const close=()=>{ if(flow.childNodes.length){ out.push({kind:'text',html:flow.innerHTML,chap:cur}); flow.innerHTML=''; } while(pending.length) out.push(pending.shift()); };
+  const addPara=(text,mode,cont,guard=0)=>{
+    const p=document.createElement('p'), drop=mode==='first'&&!cont;
+    p.className=[mode==='note'?'note-p':'',cont?'cont':(drop?'first':'')].join(' ').trim();
+    const set=n=>{const t=text.slice(0,n); p.innerHTML=drop?`<span class="dc">${t[0]}</span>${t.slice(1)}`:t;};
+    const wasEmpty=!flow.childNodes.length;
+    set(text.length); flow.appendChild(p);
+    if(fits()||(wasEmpty&&guard>2)) return;
+    let lo=0,hi=text.length-1;
+    while(lo<hi){const m=(lo+hi+1)>>1; set(m); if(fits()) lo=m; else hi=m-1;}
+    while(lo>1 && /[，。！？、；：”’）》」…!?,.]/.test(text[lo])) lo--;
+    while(lo>1 && /\S/.test(text[lo]) && /\S/.test(text[lo-1])) lo--;
+    const whole = lo<=1 || (drop&&lo<4);
+    if(whole) p.remove(); else { set(lo); p.classList.add('split'); }
+    close();
+    if(whole) addPara(text,mode,cont,guard+1); else addPara(text.slice(lo),mode,true);
+  };
+  const addBlock=(html,keep)=>{
+    const w=document.createElement('div'); w.innerHTML=html; const el=w.firstElementChild; flow.appendChild(el);
+    const lh=keep?parseFloat(getComputedStyle(flow).fontSize)*1.85*2:0;
+    if(fits(lh)||flow.childNodes.length===1) return;
+    el.remove(); close(); flow.appendChild(el);
+  };
+  for(const c of chs){
+    close(); cur=c; starts.push({c,idx:out.length});
+    addBlock(openerHTML(c));
+    let first=true;
+    for(const it of c.list){
+      if(typeof it==='string'){ addPara(it,first?'first':'',false); first=false; }
+      else if(it.plate) pending.push({kind:'plate',html:plateHTML(it),chap:c});
+      else if(it.div) addBlock(`<div class="sub"><span>${it.div}</span></div>`,true);
+      else if(it.note) addPara(it.note,'note',false);
+      else if(it.link) addBlock(portalHTML(it.link));
+      else if(it.coda) addBlock(`<div class="coda"><div class="rule"><i></i></div><p>${it.coda}</p></div>`);
+    }
+  }
+  close(); out.push({kind:'end'});
+  meas.remove();
+  return out;
+}
+
+const tocHTML=()=>`<div class="toc${starts.length>9?' dense':''}"><h2>Contents</h2>${starts.map(({c,idx})=>`<button class="toc-item" data-go="${idx}"><span class="t-num">${chapNum(c)}</span><span class="t-name">${c.t}</span><span class="t-dots"></span><span class="t-pg">${idx+1}</span></button>`).join('')}</div>`;
+const chapLabel=c=>c?`${chapNum(c)} · ${c.t}`:'';
+function pageFace(pg,i,side){
+  if(!pg) return verso();
+  const wrap=(inner,rh,folio)=>`<div class="page ${side}">${rh?`<div class="rh">${rh}</div>`:''}<div class="flow">${inner}</div>${folio?`<div class="folio">${folio}</div>`:''}</div>`;
+  switch(pg.kind){
+    case 'title': return wrap(titleHTML());
+    case 'toc': return wrap(tocHTML(),'',i+1);
+    case 'text': case 'plate': return wrap(pg.html,chapLabel(pg.chap),i+1);
+    case 'end': return wrap(endHTML());
+    default: return wrap('');
+  }
+}
+function buildLeaves(){
+  book.innerHTML='<div class="edge edgeL"></div><div class="edge edgeR"></div>';
+  const L=[];
+  if(dbl){
+    L.push([coverHTML(),endpHTML(true)]);
+    for(let k=0;k<P.length;k+=2) L.push([pageFace(P[k],k,'front'),pageFace(P[k+1],k+1,'back')]);
+    L.push([endpHTML(false),backHTML()]);
+  } else {
+    L.push([coverHTML(),verso()]);
+    P.forEach((p,i)=>L.push([pageFace(p,i,'front'),verso()]));
+    L.push([backHTML(),verso()]);
+  }
+  const N=L.length;
+  leaves=L.map(([fr,bk],i)=>{const el=document.createElement('div'); el.className='leaf'; el.innerHTML=`<div class="face front">${fr}</div><div class="face back">${bk}</div>`; el.style.zIndex=N-i; book.appendChild(el); return {el,flipped:false,tok:0,busy:false};});
+  maxF=dbl?N:N-1; f=0;
+}
+const zFor=i=>leaves[i].flipped?i+1:leaves.length-i;
+function setFlip(nf,instant){
+  nf=Math.max(0,Math.min(maxF,nf)); const old=f; f=nf; const N=leaves.length, fwd=f>old, dur=instant?0:950;
+  if(instant){ book.classList.add('instant'); }
+  const ch=[]; leaves.forEach((lf,i)=>{ if(lf.flipped!==(i<f)) ch.push(i); });
+  ch.sort((a,b)=>fwd?a-b:b-a);
+  ch.forEach((i,ord)=>{
+    const lf=leaves[i]; lf.flipped=i<f; const tok=++lf.tok; const delay=instant?0:Math.min(ord*70,900);
+    lf.el.style.transitionDelay=delay+'ms'; lf.el.style.setProperty('--d',delay+'ms');
+    lf.el.style.zIndex=String(2000+(fwd?i:N-i));
+    if(!instant){ lf.el.classList.remove('turning'); void lf.el.offsetWidth; lf.el.classList.add('turning'); lf.busy=true; }
+    lf.el.style.transform=lf.flipped?'rotateY(-180deg)':'rotateY(0deg)';
+    const done=()=>{ if(lf.tok!==tok) return; lf.busy=false; lf.el.classList.remove('turning'); lf.el.style.zIndex=String(zFor(i)); };
+    if(instant) done(); else setTimeout(done,delay+dur+40);
+  });
+  leaves.forEach((lf,i)=>{ if(!lf.busy) lf.el.style.zIndex=String(zFor(i)); });
+  let tx=0; if(dbl){ if(f===0) tx=-PW/2; else if(f===maxF) tx=PW/2; }
+  book.style.transform=`translateX(${tx}px)`;
+  book.classList.toggle('showL',dbl&&f>0); book.classList.toggle('showR',dbl&&f<maxF);
+  if(instant){ void book.offsetWidth; requestAnimationFrame(()=>requestAnimationFrame(()=>book.classList.remove('instant'))); }
+  leaves.forEach((lf,i)=>{ const near=i>=f-2&&i<=f+1; lf.el.querySelectorAll('.face').forEach(x=>x.classList.toggle('live',near&&!reduce)); lf.el.querySelectorAll('svg').forEach(s=>{ try{ (near&&!reduce)?s.unpauseAnimations():s.pauseAnimations(); }catch(e){} }); });
+  updateBar();
+}
+function visible(){
+  if(f===0||f===maxF) return [];
+  if(dbl) return [2*f-3,2*f-2].filter(x=>x>=0&&x<P.length);
+  return [f-1];
+}
+function updateBar(){
+  const v=visible();
+  prevB.disabled=f===0; nextB.disabled=f===maxF; edB.textContent=ED[ed].name;
+  if(f===0){ whereEl.textContent='Cover'; chapEl.textContent='Tap the cover to open'; return; }
+  if(f===maxF){ whereEl.textContent='Back cover'; chapEl.textContent='To be continued'; return; }
+  const nums=v.filter(x=>P[x]&&P[x].kind!=='blank').map(x=>x+1);
+  whereEl.textContent=nums.length?`${nums.length>1?'Pages':'Page'} ${nums.join('–')} of ${P.length}`:'Endpaper';
+  const last=v.map(x=>P[x]).filter(Boolean).pop();
+  chapEl.textContent=!last?'Ex Libris':last.kind==='title'?'Title page · '+ED[ed].name:last.kind==='toc'?'Contents':last.kind==='end'?'To be continued':chapLabel(last.chap);
+}
+function goTo(i,instant){ if(dbl){const k=Math.floor(i/2)+1; setFlip(i%2===0?k:k+1,instant);} else setFlip(i+1,instant); }
+const next=()=>setFlip(f+1), prev=()=>setFlip(f-1);
+
+let started=false;
+function rebuild(keep){
+  let anchor=null;
+  if(keep&&started){ const v=visible(); anchor= f===0?'cover': f===maxF?'back': (v.length?v[v.length-1]:0); }
+  dims(); P=paginate(); if(dbl&&P.length%2) P.push({kind:'blank'});
+  buildLeaves();
+  if(anchor===null||anchor==='cover') setFlip(0,true); else if(anchor==='back') setFlip(maxF,true); else goTo(Math.min(anchor,P.length-1),true);
+}
+function switchEd(k){
+  if(!ED[k]||k===ed) return;
+  ed=k;
+  try{ localStorage.setItem('mb-ed',ed); }catch(e){}
+  try{ history.replaceState(null,'','#'+ed); }catch(e){}
+  rebuild(false); goTo(0,true);
+}
+
+book.addEventListener('click',e=>{
+  if(swiped){swiped=false;return;}
+  if(e.target.closest('a')){ e.stopPropagation(); return; }
+  const k=e.target.closest('[data-ed]'); if(k){ e.stopPropagation(); switchEd(k.dataset.ed); return; }
+  const g=e.target.closest('[data-go]'); if(g){ e.stopPropagation(); goTo(+g.dataset.go); return; }
+  if(f===0){next();return;} if(f===maxF&&dbl){prev();return;}
+  const r=clip.getBoundingClientRect(), x=e.clientX-r.left;
+  if(dbl) (x>PW?next:prev)(); else (x>PW*0.3?next:prev)();
+});
+let sx=null,sy=null,swiped=false;
+book.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+book.addEventListener('touchend',e=>{ if(sx===null) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){ swiped=true; (dx<0?next:prev)(); setTimeout(()=>swiped=false,400);} sx=null; },{passive:true});
+prevB.addEventListener('click',prev); nextB.addEventListener('click',next);
+tocB.addEventListener('click',()=>goTo(1));
+edB.addEventListener('click',()=>switchEd(ORDER[(ORDER.indexOf(ed)+1)%ORDER.length]));
+document.addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('button,a')&&(e.key===' '||e.key==='Enter')) return; if(e.key==='ArrowRight'||e.key==='PageDown'){next();e.preventDefault();} else if(e.key==='ArrowLeft'||e.key==='PageUp'){prev();e.preventDefault();} else if(e.key==='Home'){setFlip(0);} else if(e.key==='End'){setFlip(maxF);} });
+let rt; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>rebuild(true),250);});
+
+/* golden dust */
+(()=>{
+  const cv=document.getElementById('dust'), cx=cv.getContext('2d'); let W,H,ps=[];
+  const size=()=>{const d=Math.min(2,window.devicePixelRatio||1); W=cv.width=innerWidth*d; H=cv.height=innerHeight*d; ps=Array.from({length:46},()=>({x:Math.random()*W,y:Math.random()*H,r:(.6+Math.random()*1.8)*d,v:(.08+Math.random()*.25)*d,p:Math.random()*6.28}));};
+  const draw=()=>{cx.clearRect(0,0,W,H); for(const q of ps){ q.y-=q.v; q.x+=Math.sin(q.p+=.01)*.2; if(q.y<-5){q.y=H+5;q.x=Math.random()*W;} cx.globalAlpha=.25+.35*Math.abs(Math.sin(q.p*1.7)); cx.fillStyle='#e7c97e'; cx.beginPath(); cx.arc(q.x,q.y,q.r,0,6.28); cx.fill(); } if(!reduce) requestAnimationFrame(draw);};
+  size(); window.addEventListener('resize',size); draw();
+})();
+
+/* lay out once the fonts are in */
+const flat=x=>typeof x==='string'?x:x&&typeof x==='object'?Object.values(x).map(flat).join(''):'';
+let timedOut=false;
+const sample=Object.values(B).flat().filter(x=>typeof x==='string').join(' ').slice(0,4000);
+const loads=Promise.all([
+  document.fonts.load('400 16px "EB Garamond"',sample),
+  document.fonts.load('italic 400 16px "EB Garamond"','Andy'),
+  document.fonts.load('400 16px "IM Fell English"','Chapter Fig Plate Creator of Little Worlds Contents'),
+  document.fonts.load('italic 400 16px "IM Fell English"','Andy Yu Epilogue Prologue As a kid'),
+  document.fonts.load('400 16px "IM Fell English SC"','EX LIBRIS S'),
+  document.fonts.load('500 16px "Caveat"','Back then What do I say The Cast'),
+  document.fonts.load('400 16px "Ma Shan Zheng"','好')
+]).catch(()=>{});
+Promise.race([loads,new Promise(r=>setTimeout(()=>{timedOut=true;r();},5000))]).then(()=>{
+  rebuild(false); started=true; document.getElementById('loading').remove();
+  if(timedOut) loads.then(()=>rebuild(true));
+});
+})();
+</script>
